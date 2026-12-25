@@ -515,19 +515,37 @@ async function deliverTelegram(
   const threadId = config.thread_id ? String(config.thread_id) : "";
   if (!token || !chatId)
     return { success: false, status: null, body: "missing bot_token/chat_id" };
+  const ACTION_ZH: Record<string, string> = {
+    "user.password_set": "密码已修改",
+    "user.totp_removed": "已移除身份验证器",
+    "user.passkey_removed": "已移除通行密钥",
+    "user.2fa_reset": "双重验证已重置",
+    "user.token_revoked": "令牌已吊销",
+    "user.authorization_revoked": "应用授权已撤销",
+    "admin.user.update": "管理员修改了用户",
+    "admin.user.delete": "管理员删除了用户",
+    "admin.revoke.all_sessions": "管理员吊销了全部会话",
+    "admin.secrets.migrate": "密钥加密迁移已执行",
+    "app.create": "已创建应用客户端",
+    "app.update": "应用客户端已修改",
+    "app.delete": "应用客户端已删除",
+    "oauth_source.update": "联邦登录来源已修改",
+  };
   const lines = [
-    `<b>${escapeHtml(siteName)} audit event</b>`,
-    `<b>Action:</b> ${escapeHtml(event.action)}`,
-    event.actorName ? `<b>Actor:</b> ${escapeHtml(event.actorName)}` : "",
+    `<b>【${escapeHtml(siteName)}】安全事件</b>`,
+    `<b>事件：</b>${escapeHtml(ACTION_ZH[event.action] ?? event.action)}`,
+    event.actorName ? `<b>账号：</b>${escapeHtml(event.actorName)}` : "",
     event.resourceName
-      ? `<b>Resource:</b> ${escapeHtml(event.resourceName)}`
+      ? `<b>对象：</b>${escapeHtml(event.resourceName)}`
       : "",
-    event.ip ? `<b>IP:</b> ${escapeHtml(event.ip)}` : "",
+    event.ip ? `<b>来源：</b>${escapeHtml(event.ip)}` : "",
+    "不是你操作的，请立即登录检查。",
   ].filter(Boolean);
   const payload: Record<string, unknown> = {
     chat_id: chatId,
     text: lines.join("\n"),
     parse_mode: "HTML",
+    link_preview_options: { is_disabled: true },
   };
   if (threadId) payload.message_thread_id = Number(threadId);
   const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
