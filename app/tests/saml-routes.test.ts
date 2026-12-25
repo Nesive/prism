@@ -39,6 +39,10 @@ let app: Hono;
 
 beforeEach(() => {
   sqlite = migratedDatabase();
+  // SAML is off by default; these tests exercise it, so opt in explicitly.
+  sqlite.run(
+    "INSERT OR REPLACE INTO site_config (key, value, updated_at) VALUES ('saml_enabled', 'true', 0)",
+  );
   env = {
     DB: d1(sqlite),
     APP_URL: "https://prism.example",

@@ -81,9 +81,12 @@ const DEFAULT_CONFIG: SiteConfig = {
   login_totp_rate_window_seconds: 300,
   ipv6_rate_limit_prefix: 64,
   gpg_challenge_prefix: "",
-  disable_user_create_team: false,
+  // Safe-by-default: ordinary users cannot create teams (or sub-teams),
+  // SAML is off, and public profiles are off until an admin opts in.
+  // Social login has no seeded sources, so it is off until one is added.
+  disable_user_create_team: true,
   disable_user_create_app: false,
-  saml_enabled: true,
+  saml_enabled: false,
   silent_logout_first_party_only: false,
   disable_ssr: false,
   disable_search_indexing: false,
@@ -94,7 +97,7 @@ const DEFAULT_CONFIG: SiteConfig = {
   discord_guild_name: "",
   sudo_mode_ttl_minutes: 5,
   require_captcha_for_2fa: false,
-  enable_public_profiles: true,
+  enable_public_profiles: false,
   show_powered_by: true,
   default_profile_show_display_name: true,
   default_profile_show_avatar: true,
@@ -136,7 +139,7 @@ const DEFAULT_CONFIG: SiteConfig = {
   // Sub-team feature. Master switch lets operators turn the whole nested-
   // team experience off without dropping data; the parent_team_id column
   // is still preserved but ignored for inheritance and management.
-  enable_sub_teams: true,
+  enable_sub_teams: false,
   max_team_depth: 5,
   inherit_team_membership: true,
   inherit_team_domains: true,

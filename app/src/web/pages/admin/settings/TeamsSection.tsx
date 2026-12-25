@@ -53,7 +53,7 @@ export function TeamsSection({ draft }: SectionProps) {
         <SettingsRow label={t("admin.samlEnabled")}>
           <Segmented
             label={t("admin.samlEnabled")}
-            value={flag("saml_enabled", true)}
+            value={flag("saml_enabled", false)}
             options={[
               { value: false, label: t("admin.choiceNotAllowed") },
               { value: true, label: t("admin.choiceAllowed") },

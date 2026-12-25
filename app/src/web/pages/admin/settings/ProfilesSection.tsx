@@ -86,7 +86,7 @@ export function ProfilesSection({ draft }: SectionProps) {
   const { numberRow, check, unit } = useSettingRows(draft);
 
   const subTeams = flag("enable_sub_teams", true);
-  const publicProfiles = flag("enable_public_profiles", true);
+  const publicProfiles = flag("enable_public_profiles", false);
 
   return (
     <>

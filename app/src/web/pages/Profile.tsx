@@ -165,7 +165,7 @@ export function Profile() {
     queryFn: api.listConnections,
     // The README card shows whenever public profiles are on, and its GitHub
     // option is disabled without a linked account, so load this for it.
-    enabled: !!me && (site?.enable_public_profiles ?? true),
+    enabled: !!me && (site?.enable_public_profiles ?? false),
   });
   const githubConnections = (connectionsData?.connections ?? []).filter(
     (c) => c.provider === "github",
@@ -426,7 +426,7 @@ export function Profile() {
     </Badge>
   );
 
-  const publicProfiles = (site?.enable_public_profiles ?? true) && !!me;
+  const publicProfiles = (site?.enable_public_profiles ?? false) && !!me;
 
   return (
     <SettingsPage>

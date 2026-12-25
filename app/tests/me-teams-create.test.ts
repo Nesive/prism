@@ -46,7 +46,7 @@ function send(method: string, path: string, body: unknown) {
 
 test("creating a team with a token respects the switch that turns it off", async () => {
   sqlite.run(
-    "INSERT INTO site_config (key, value, updated_at) VALUES ('disable_user_create_team', 'true', 0)",
+    "INSERT OR REPLACE INTO site_config (key, value, updated_at) VALUES ('disable_user_create_team', 'true', 0)",
   );
   const res = await send("POST", "/me/teams", { name: "Crew" });
   expect(res.status).toBe(403);
@@ -54,6 +54,10 @@ test("creating a team with a token respects the switch that turns it off", async
 });
 
 test("a team created with a token is stood up as the dashboard does it", async () => {
+  // Team creation is off by default; opt in explicitly.
+  sqlite.run(
+    "INSERT OR REPLACE INTO site_config (key, value, updated_at) VALUES ('disable_user_create_team', 'false', 0)",
+  );
   const res = await send("POST", "/me/teams", { name: "Crew" });
   expect(res.status).toBe(201);
   const { team } = (await res.json()) as { team: { id: string } };

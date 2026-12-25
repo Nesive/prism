@@ -378,7 +378,7 @@ export function SettingsTab({
         </SettingsCard>
       )}
 
-      {(site?.enable_public_profiles ?? true) && (
+      {(site?.enable_public_profiles ?? false) && (
         <SettingsCard
           id="public-profile"
           title={t("teams.publicProfileTitle")}
