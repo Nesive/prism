@@ -21,6 +21,14 @@ Most OAuth/OIDC libraries configure themselves from the first or second URL.
 WebFinger (`/.well-known/webfinger`) is also supported for finding the issuer
 from a user identifier like `acct:alice@your-prism-domain`.
 
+## Popup sign-in
+
+Prism serves `Cross-Origin-Opener-Policy: same-origin-allow-popups`, so an
+application may open the sign-in page in a popup and still receive the result
+through `window.opener` / `postMessage` after the redirect back. Framing Prism
+pages stays blocked (`X-Frame-Options: SAMEORIGIN`); use a popup or a full-page
+redirect, not an iframe.
+
 ## Registering an application
 
 1. Sign in to Prism and go to **Apps → New Application**.

@@ -7,6 +7,7 @@ import { secureHeaders } from "hono/secure-headers";
 import type { Variables } from "./types";
 
 import { BodySizeLimitError } from "./lib/bodyLimit";
+import { secureHeadersOptions } from "./lib/securityHeaders";
 import { requestBodyLimit } from "./middleware/bodyLimit";
 import { runReverification } from "./cron/reverify";
 import { runImapPoll } from "./cron/imap-poll";
@@ -60,7 +61,7 @@ app.use("/api/proxy/image/*", async (c, next) => {
   c.res.headers.delete("Vary");
 });
 
-app.use("*", secureHeaders());
+app.use("*", secureHeaders(secureHeadersOptions));
 app.use("*", async (c, next) => {
   await next();
   if (isNoIndex(c.env) || shouldNoIndexPath(c.req.path)) {

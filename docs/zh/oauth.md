@@ -18,6 +18,13 @@ https://your-prism-domain/.well-known/jwks.json                  # signing keys
 
 大多数 OAuth/OIDC 库会从第一个或第二个 URL 自动完成配置。同时也支持 WebFinger（`/.well-known/webfinger`），可用 `acct:alice@your-prism-domain` 这类用户标识符查找 issuer。
 
+## 弹窗登录
+
+Prism 返回 `Cross-Origin-Opener-Policy: same-origin-allow-popups`，因此应用可以
+用弹窗打开登录页，并在跳回后仍通过 `window.opener` / `postMessage` 收到结果。
+Prism 页面仍禁止被内嵌（`X-Frame-Options: SAMEORIGIN`）；请用弹窗或整页跳转，
+不要用 iframe。
+
 ## 注册应用
 
 1. 登录 Prism，前往 **我的应用 → 新建应用**。
