@@ -111,6 +111,15 @@ export function Login() {
   const [gpgPrivateKey, setGpgPrivateKey] = useState("");
   const [gpgPassphrase, setGpgPassphrase] = useState("");
   const [gpgAutoSigning, setGpgAutoSigning] = useState(false);
+  const [backupMode, setBackupMode] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [shakeKey, setShakeKey] = useState(0);
+  const [prevError, setPrevError] = useState(error);
+  if (error !== prevError) {
+    setPrevError(error);
+    if (error) setShakeKey((v) => v + 1);
+  }
+  const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
   const gpgFileRef = useRef<HTMLInputElement>(null);
   // Only ever bounce to a path on this site. A protocol-relative value like
   // "//example.com" resolves to another origin, which react-router's history
@@ -141,8 +150,10 @@ export function Login() {
   const completeLogin = async (profile: SessionUser) => {
     // Reauthentication can replace an existing cookie session. Drop cached
     // user data before rendering the newly authenticated identity.
+    setSuccess(true);
     await qc.clear();
     setAuth(profile);
+    await new Promise((r) => setTimeout(r, 900));
     navigate(redirectTo, { replace: true });
   };
 
@@ -330,14 +341,27 @@ export function Login() {
 
   return (
     <AuthShell>
-      <>
+      <div className="prism-login">
+        {success && (
+          <div className="prism-success" role="status">
+            <svg className="prism-check" viewBox="0 0 96 96" aria-hidden="true">
+              <circle cx="48" cy="48" r="32" />
+              <path d="M34 49l10 10 19-21" />
+            </svg>
+            <span>{t("auth.prismWelcome")}</span>
+          </div>
+        )}
+        <p className="prism-eyebrow">{t("auth.prismEyebrow")}</p>
         <Title2 as="h1">
-          {t("auth.signInTo", { siteName: site?.site_name ?? "Prism" })}
+          {totpRequired ? t("auth.twoFactorCode") : t("auth.signIn")}
         </Title2>
+        <p className="prism-sub">
+          {totpRequired ? t("auth.prismTotpSub") : t("auth.prismLoginSub")}
+        </p>
 
         {/* Keep form labels, captcha prompts, and OAuth button text out of
             search-engine snippets so Google uses the page's meta description. */}
-        <div data-nosnippet="" className={styles.controls}>
+        <div key={shakeKey} data-nosnippet="" className={`${styles.controls}${error ? " prism-shake" : ""}`}>
           {errorParamMessage && (
             <MessageBar intent="error">
               <MessageBarBody>{errorParamMessage}</MessageBarBody>
@@ -371,7 +395,7 @@ export function Login() {
                   />
                 </Field>
               </>
-            ) : (
+            ) : backupMode ? (
               <Field
                 label={t("auth.twoFactorCode")}
                 validationMessage={totpCodeError || undefined}
@@ -388,6 +412,57 @@ export function Login() {
                   autoComplete="one-time-code"
                 />
               </Field>
+            ) : (
+              <div>
+                <div className="prism-otp">
+                  {[0, 1, 2, 3, 4, 5].map((i) => (
+                    <>
+                      {i === 3 && <span className="dash" key="dash" />}
+                      <input
+                        key={i}
+                        ref={(el) => {
+                          otpRefs.current[i] = el;
+                        }}
+                        value={totpCode[i] ?? ""}
+                        inputMode="numeric"
+                        autoComplete={i === 0 ? "one-time-code" : "off"}
+                        aria-label={`${t("auth.twoFactorCode")} ${i + 1}`}
+                        autoFocus={i === 0}
+                        onChange={(e) => {
+                          const digits = e.target.value.replace(/\D/g, "");
+                          if (totpCodeError) setTotpCodeError("");
+                          if (digits.length > 1) {
+                            setTotpCode(digits.slice(0, 6));
+                            otpRefs.current[Math.min(digits.length, 5)]?.focus();
+                            return;
+                          }
+                          const next = (totpCode.slice(0, i) + digits + totpCode.slice(i + 1)).slice(0, 6);
+                          setTotpCode(next);
+                          if (digits && i < 5) otpRefs.current[i + 1]?.focus();
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Backspace" && !totpCode[i] && i > 0) {
+                            otpRefs.current[i - 1]?.focus();
+                          }
+                        }}
+                        onPaste={(e) => {
+                          const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+                          if (digits) {
+                            e.preventDefault();
+                            setTotpCode(digits);
+                            otpRefs.current[Math.min(digits.length, 5)]?.focus();
+                          }
+                        }}
+                      />
+                    </>
+                  ))}
+                </div>
+                {totpCodeError && (
+                  <Text size={200} style={{ color: tokens.colorPaletteRedForeground1 }}>
+                    {totpCodeError}
+                  </Text>
+                )}
+              </div>
             )}
 
             {site && site.captcha.captcha_providers.length > 0 && (
@@ -430,6 +505,18 @@ export function Login() {
                 }}
               >
                 {t("common.back")}
+              </Button>
+            )}
+            {totpRequired && (
+              <Button
+                appearance="subtle"
+                onClick={() => {
+                  setBackupMode((v) => !v);
+                  setTotpCode("");
+                  setTotpCodeError("");
+                }}
+              >
+                {backupMode ? t("auth.prismTotp") : t("auth.prismBackup")}
               </Button>
             )}
           </form>
@@ -678,7 +765,7 @@ export function Login() {
             </div>
           )}
         </div>
-      </>
+      </div>
     </AuthShell>
   );
 }

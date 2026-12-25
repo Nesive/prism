@@ -26,6 +26,12 @@ import { useTranslation } from "react-i18next";
 import { ApiError } from "../../lib/api";
 import { apiErrorText } from "../../lib/apiError";
 import { useApi } from "../../lib/api-context";
+import {
+  claimDecision,
+  isDecisionRedirected,
+  markDecisionRedirected,
+  releaseDecision,
+} from "../../lib/decisionGuard";
 import { AuthShell } from "../../components/AuthShell";
 import { useAuthStore } from "../../store/auth";
 import { Captcha, type CaptchaValue } from "../../components/Captcha";
@@ -138,8 +144,13 @@ export function Verify2FA() {
       ? passkeyVerifyToken.length > 0
       : totpCode.trim().length > 0);
 
+  // Module-level single-flight key for this challenge: survives remounts,
+  // so the decision can never be POSTed twice for one challenge.
+  const decisionKey = `oauth-2fa:${challengeId}:${stateParam}`;
+
   const handleDecision = async (decision: "approve" | "deny") => {
     if (!data) return;
+    if (!claimDecision(decisionKey)) return;
     setErrorMsg(null);
     setLoading(true);
     try {
@@ -167,14 +178,24 @@ export function Verify2FA() {
               }
           : {}),
       });
+      markDecisionRedirected(decisionKey);
       window.location.href = res.redirect;
     } catch (err) {
+      // A redirect already issued wins: a late failure (typically this
+      // fetch aborted by that navigation) must not overwrite it.
+      if (isDecisionRedirected(decisionKey)) return;
+      if (err instanceof Error && err.name === "AbortError") {
+        releaseDecision(decisionKey);
+        setLoading(false);
+        return;
+      }
       if (err instanceof ApiError) {
         const errorCode = err.code;
         const humanMsg = err.message; // already translated
         if (errorCode === "captcha_failed") {
           // Captcha is checked before the challenge is used up, so the user
           // can solve it again and retry.
+          releaseDecision(decisionKey);
           setErrorMsg(humanMsg);
           if (captchaRequired) resetCaptcha();
           setLoading(false);
@@ -195,10 +216,12 @@ export function Verify2FA() {
           // For the app's developers, not the person here: the stable code.
           url.searchParams.set("error_description", errorCode);
           if (stateParam) url.searchParams.set("state", stateParam);
+          markDecisionRedirected(decisionKey);
           window.location.href = url.toString();
         } else {
           // No redirect_uri yet (e.g. invalid_challenge before /info loaded).
           // Show the error in-place rather than navigating to an unknown URL.
+          releaseDecision(decisionKey);
           setErrorMsg(humanMsg);
           setLoading(false);
         }
@@ -206,12 +229,14 @@ export function Verify2FA() {
         const url = new URL(data.redirect_uri);
         url.searchParams.set("error", "server_error");
         if (stateParam) url.searchParams.set("state", stateParam);
+        markDecisionRedirected(decisionKey);
         window.location.href = url.toString();
       } else {
+        releaseDecision(decisionKey);
         setLoading(false);
       }
     } finally {
-      setLoading(false);
+      if (!isDecisionRedirected(decisionKey)) setLoading(false);
     }
   };
 
