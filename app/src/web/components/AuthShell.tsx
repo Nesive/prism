@@ -32,7 +32,7 @@ const RAYS: Array<[string, number, number, number, number]> = [
   ["prism-r5", 354, 316, 620, 436],
 ];
 
-function PrismScene() {
+function PrismScene({ siteName }: { siteName?: string }) {
   const { t } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
   const services = t("auth.prismServices", { returnObjects: true }) as string[];
@@ -49,7 +49,10 @@ function PrismScene() {
     <div className="prism-scene" ref={ref} onMouseMove={onMove}>
       <div className="prism-brand">
         <span className="prism-mark" />
-        PRISM
+        {(siteName || "Prism").toUpperCase()}
+        {siteName && siteName.toLowerCase() !== "prism" && (
+          <span className="prism-brandsub">PRISM</span>
+        )}
       </div>
       <svg className="prism-optics" viewBox="0 0 640 560" aria-hidden="true">
         <defs>
@@ -121,7 +124,7 @@ export function AuthShell({
   if (location.pathname === "/login") {
     return (
       <main className="prism-stage">
-        <PrismScene />
+        <PrismScene siteName={site?.site_name} />
         <section className="prism-panel" aria-label={t("auth.signIn")}>
           <div className="prism-panel-inner">
             <NoticeBoard />

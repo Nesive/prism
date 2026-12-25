@@ -60,7 +60,9 @@ button.provider-button--full-width {
   min-width: 0 !important;
 }
 
-/* Prism login: ZhuZiAWan global + refraction scene */
+/* Prism login: ZhuZiAWan global + refraction scene. Font slices are
+   served same-origin from /fonts/zhuziwan/ (deployment-provided, see
+   README "Deploying this fork"); without them the fallback stack applies. */
 @font-face {
   font-family: "ZhuZiAWan";
   src: url("/fonts/zhuziwan/ZhuZiAWan-0.woff2")

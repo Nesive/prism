@@ -41,3 +41,6 @@ docs/.vitepress/cache
 
 # Real deployment config (contains account resource IDs) — use wrangler.example.jsonc as template
 app/wrangler.jsonc
+
+# Deployment-provided font slices (served same-origin at /fonts/)
+app/public/fonts/

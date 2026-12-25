@@ -120,3 +120,9 @@ and password hashes are unpeppered. Back that key up — losing it makes
 encrypted values and peppered password hashes unrecoverable. Create the
 first admin immediately after deploy (or pre-create it) and close public
 registration in **Admin → Settings** if this is a private instance.
+
+The sign-in scene's display font (ZhuZiAWan) is loaded same-origin from
+`/fonts/zhuziwan/ZhuZiAWan-<n>.woff2`. Those slices are deployment-provided
+and gitignored (`app/public/fonts/`): drop them there before building, or
+serve them at that path from your own asset host. Without them the login
+page falls back to the system font stack.
