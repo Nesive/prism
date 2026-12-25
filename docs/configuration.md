@@ -333,6 +333,16 @@ ends, then it is pruned automatically. `GET /api/admin/secrets/signing-keys`
 reports the active/previous key ids and whether private halves are
 encrypted. Rotation requires `SECRETS_KEY`.
 
+### Password pepper
+
+When `SECRETS_KEY` is bound, new password hashes are peppered: the PBKDF2
+input is an HMAC of the password under a subkey of `SECRETS_KEY`
+(`pbkdf2p1:` format), so a leaked database cannot be brute-forced offline
+without the key. Legacy `pbkdf2:` hashes keep verifying and are rewritten
+in the peppered format transparently on the next successful sign-in.
+Rotating or losing `SECRETS_KEY` therefore also invalidates peppered
+password hashes — treat it as a root key, not a rotatable credential.
+
 ### Cron trigger
 
 ```jsonc

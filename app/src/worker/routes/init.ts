@@ -2,7 +2,8 @@
 
 import { Hono } from "hono";
 import { isInitialized, setConfigValue } from "../lib/config";
-import { hashPassword, randomId } from "../lib/crypto";
+import { randomId } from "../lib/crypto";
+import { hashPasswordForEnv } from "../lib/passwords";
 import { issueSession } from "../lib/session";
 import { optionalDisplayName } from "../lib/displayName";
 import { toSessionUser } from "../lib/sessionUser";
@@ -49,7 +50,7 @@ app.post("/", async (c) => {
   if (displayName.error) return c.json(displayName.error, 400);
 
   const userId = randomId();
-  const passwordHash = await hashPassword(body.password);
+  const passwordHash = await hashPasswordForEnv(c.env, body.password);
   const now = Math.floor(Date.now() / 1000);
 
   // The isInitialized() check above is a fast path, not a guarantee: two

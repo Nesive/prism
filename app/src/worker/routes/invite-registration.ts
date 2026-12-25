@@ -19,7 +19,8 @@
 // unverified account.
 
 import { Hono } from "hono";
-import { hashPassword, randomId } from "../lib/crypto";
+import { randomId } from "../lib/crypto";
+import { hashPasswordForEnv } from "../lib/passwords";
 
 import { hashLookupCandidate } from "../lib/secretCrypto";
 import { requireAuth } from "../middleware/auth";
@@ -318,7 +319,7 @@ app.post("/auth/register-with-invite", async (c) => {
   )
     .bind(invite.token, team.id)
     .all<{ group_id: string }>();
-  const passwordHash = await hashPassword(body.password);
+  const passwordHash = await hashPasswordForEnv(c.env, body.password);
   try {
     await c.env.DB.batch([
       c.env.DB.prepare(

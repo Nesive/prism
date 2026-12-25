@@ -290,6 +290,14 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 `GET /api/admin/secrets/signing-keys` 返回活跃/旧密钥 id 及私钥是否已加密。
 轮换需要 `SECRETS_KEY`。
 
+### 密码 pepper
+
+绑定 `SECRETS_KEY` 后，新密码哈希会加 pepper：PBKDF2 的输入是密码在
+`SECRETS_KEY` 子密钥下的 HMAC（`pbkdf2p1:` 格式），数据库泄露后没有密钥
+也无法离线爆破。旧 `pbkdf2:` 哈希仍可验证，并在下次成功登录时透明重写为
+pepper 格式。因此轮换或丢失 `SECRETS_KEY` 也会使 pepper 密码哈希失效——
+请把它当作根密钥，而不是可随意轮换的凭据。
+
 ### Cron 触发器
 
 ```jsonc

@@ -45,6 +45,7 @@ const HASH_PREFIX = "__HASH_v1__";
 const KEY_LENGTH = 32;
 const IV_LENGTH = 12;
 const HASH_SUBKEY_INFO = "prism:hash-subkey:v1";
+const PEPPER_SUBKEY_INFO = "prism:password-pepper:v1";
 
 /** Site-config keys whose values must be encrypted at rest. Anything
  *  missing from this list is stored as-is. Keep this list aligned with
@@ -71,6 +72,7 @@ export const SENSITIVE_CONFIG_KEYS: ReadonlySet<string> = new Set([
 interface KeyPair {
   aes: CryptoKey;
   hmac: CryptoKey;
+  pepper: CryptoKey;
 }
 
 let cachedKeys: Promise<KeyPair> | null = null;
@@ -127,7 +129,27 @@ async function getKeys(env: Env): Promise<KeyPair> {
         false,
         ["sign"],
       );
-      return { aes, hmac };
+      // Password pepper subkey, domain-separated from the hash subkey:
+      // passwords are HMACed with this before PBKDF2, so a D1 leak alone
+      // (without SECRETS_KEY) cannot be brute-forced offline at all.
+      const pepperBits = await crypto.subtle.deriveBits(
+        {
+          name: "HKDF",
+          hash: "SHA-256",
+          salt: new Uint8Array(0),
+          info: new TextEncoder().encode(PEPPER_SUBKEY_INFO),
+        },
+        hkdfMaterial,
+        256,
+      );
+      const pepper = await crypto.subtle.importKey(
+        "raw",
+        pepperBits,
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"],
+      );
+      return { aes, hmac, pepper };
     })();
     // A failed read (a transient secrets-store error, say) must not stay
     // cached, or every later request in this isolate would fail with it.
@@ -297,4 +319,24 @@ export async function timingSafeSecretEqual(
   const plain = await decryptSecret(env, stored);
   if (plain == null) return false;
   return timingSafeStrEqual(plain, candidate);
+}
+
+/**
+ * Pepper a password for hashing: base64url(HMAC(pepper subkey, password)).
+ * Returns null when SECRETS_KEY is unbound (callers then fall back to the
+ * legacy unpeppered hash format). Deterministic per (key, password), which
+ * is what verification needs; the pepper value itself is never stored.
+ */
+export async function pepperPassword(
+  env: Env,
+  password: string,
+): Promise<string | null> {
+  if (!env.SECRETS_KEY) return null;
+  const { pepper } = await getKeys(env);
+  const sig = await crypto.subtle.sign(
+    "HMAC",
+    pepper,
+    new TextEncoder().encode(password),
+  );
+  return bufToBase64url(sig);
 }

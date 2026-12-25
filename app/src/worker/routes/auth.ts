@@ -15,7 +15,11 @@ import {
 import { getIp } from "../lib/clientIp";
 import { redactIp } from "../../shared/ip";
 import { collapseSessionIps, geoJson } from "../lib/geo";
-import { hashPassword, randomId, verifyPassword } from "../lib/crypto";
+import { randomId } from "../lib/crypto";
+import {
+  hashPasswordForEnv,
+  verifyPasswordForEnv,
+} from "../lib/passwords";
 import {
   emailConfigFromSite,
   sendEmail,
@@ -130,7 +134,7 @@ app.post("/register", async (c) => {
   if (displayName.error) return c.json(displayName.error, 400);
 
   const userId = randomId();
-  const passwordHash = await hashPassword(body.password);
+  const passwordHash = await hashPasswordForEnv(c.env, body.password);
   const now = Math.floor(Date.now() / 1000);
   const verifyToken = config.require_email_verification
     ? newEmailVerifyToken()
@@ -346,7 +350,11 @@ app.post("/login", async (c) => {
     return c.json({ error: "account_disabled" }, 403);
   }
 
-  const passwordOk = await verifyPassword(body.password, user.password_hash);
+  const { ok: passwordOk, needsUpgrade } = await verifyPasswordForEnv(
+    c.env,
+    body.password,
+    user.password_hash,
+  );
   if (!passwordOk) {
     c.executionCtx.waitUntil(
       logLoginError(
@@ -401,6 +409,22 @@ app.post("/login", async (c) => {
         ).catch(() => {}),
       );
       return c.json({ error: "totp_invalid" }, 401);
+    }
+  }
+
+  // Transparent upgrade: a legacy unpeppered hash that just verified (and
+  // passed TOTP above) is rewritten in the peppered format. Best-effort —
+  // a failed rewrite must not block a valid sign-in; it retries next login.
+  if (needsUpgrade) {
+    try {
+      const upgraded = await hashPasswordForEnv(c.env, body.password);
+      await c.env.DB.prepare(
+        "UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?",
+      )
+        .bind(upgraded, user.id, user.password_hash)
+        .run();
+    } catch {
+      /* keep the legacy hash; next successful login retries */
     }
   }
 

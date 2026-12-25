@@ -82,19 +82,51 @@ async function pbkdf2(
   return bytesToHex(bits);
 }
 
-export async function hashPassword(password: string): Promise<string> {
+/**
+ * Hash a password for storage. With a pepper (see secretCrypto
+ * pepperPassword) the PBKDF2 input is the keyed HMAC of the password and
+ * the stored format is `pbkdf2p1:<saltHex>:<hashHex>`; without one it is
+ * the legacy `pbkdf2:<saltHex>:<hashHex>` over the raw password. Workers
+ * caps PBKDF2 at 100k iterations, so the pepper is what makes a leaked
+ * database useless for offline guessing: candidates cannot even be tested
+ * without SECRETS_KEY.
+ */
+export async function hashPassword(
+  password: string,
+  pepper?: string | null,
+): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
+  if (pepper) {
+    return `pbkdf2p1:${bytesToHex(salt)}:${await pbkdf2(pepper, salt)}`;
+  }
   return `pbkdf2:${bytesToHex(salt)}:${await pbkdf2(password, salt)}`;
 }
 
 export async function verifyPassword(
   password: string,
   stored: string,
+  pepper?: string | null,
 ): Promise<boolean> {
-  const [, saltHex, hashHex] = stored.split(":");
+  const [scheme, saltHex, hashHex] = stored.split(":");
   if (!saltHex || !hashHex) return false;
+  if (scheme === "pbkdf2p1") {
+    // A peppered hash cannot be checked without the pepper; fail closed.
+    if (!pepper) return false;
+    const hash = await pbkdf2(pepper, hexToBytes(saltHex));
+    return timingSafeStrEqual(hash, hashHex);
+  }
+  if (scheme !== "pbkdf2") return false;
   const hash = await pbkdf2(password, hexToBytes(saltHex));
   return timingSafeStrEqual(hash, hashHex);
+}
+
+/** True when a stored hash should be rewritten in the current format:
+ *  a legacy unpeppered hash while a pepper is available. */
+export function passwordHashNeedsUpgrade(
+  stored: string,
+  pepperAvailable: boolean,
+): boolean {
+  return pepperAvailable && stored.startsWith("pbkdf2:");
 }
 
 /** Length-independent constant-time string comparison.

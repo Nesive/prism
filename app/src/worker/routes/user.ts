@@ -11,7 +11,10 @@ import {
   resolveSelfConvert,
 } from "../lib/userCapabilities";
 import { Hono } from "hono";
-import { hashPassword, verifyPassword } from "../lib/crypto";
+import {
+  hashPasswordForEnv,
+  verifyPasswordForEnv,
+} from "../lib/passwords";
 import { requireAuth } from "../middleware/auth";
 import { readSessionCookie, setSessionCookie } from "../lib/cookies";
 import {
@@ -440,14 +443,18 @@ app.post("/me/change-password", async (c) => {
         { error: "field_required", params: { field: "current_password" } },
         400,
       );
-    const ok = await verifyPassword(body.current_password, row.password_hash);
+    const { ok } = await verifyPasswordForEnv(
+      c.env,
+      body.current_password,
+      row.password_hash,
+    );
     if (!ok) return c.json({ error: "wrong_password" }, 401);
   }
 
   if (!body.new_password || body.new_password.length < PASSWORD_MIN_LENGTH)
     return c.json({ error: "password_too_short" }, 400);
 
-  const hash = await hashPassword(body.new_password);
+  const hash = await hashPasswordForEnv(c.env, body.new_password);
   const setPassword = c.env.DB.prepare(
     "UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?",
   ).bind(hash, Math.floor(Date.now() / 1000), user.id);
@@ -664,7 +671,11 @@ app.delete("/me", async (c) => {
         { error: "field_required", params: { field: "password" } },
         400,
       );
-    const ok = await verifyPassword(body.password, row.password_hash);
+    const { ok } = await verifyPasswordForEnv(
+      c.env,
+      body.password,
+      row.password_hash,
+    );
     if (!ok) return c.json({ error: "wrong_password" }, 401);
   }
 

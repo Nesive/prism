@@ -29,7 +29,8 @@ import {
   oldPrimaryDemotion,
 } from "../lib/accountEmails";
 import { auditRequestAction } from "../lib/audit";
-import { hashPassword, randomId } from "../lib/crypto";
+import { randomId } from "../lib/crypto";
+import { hashPasswordForEnv } from "../lib/passwords";
 import { readPage } from "../lib/pagination";
 import { proxyImageUrl } from "../lib/proxyImage";
 import { signOutEverywhere } from "../lib/session";
@@ -123,7 +124,7 @@ app.post("/:id/password", async (c) => {
       body.password.length < PASSWORD_MIN_LENGTH
     )
       return c.json({ error: "password_too_short" }, 400);
-    hash = await hashPassword(body.password);
+    hash = await hashPasswordForEnv(c.env, body.password);
   }
 
   const setPassword = c.env.DB.prepare(
