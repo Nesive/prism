@@ -69,3 +69,54 @@ To work on Prism itself, see [CONTRIBUTING.md](./.github/CONTRIBUTING.md).
 ## License
 
 GNU General Public License 3.0, see [LICENSE](./LICENSE). Third-party licenses are in [NOTICE.md](./NOTICE.md).
+
+## About this fork
+
+This is a fork of [siiway/prism](https://github.com/siiway/prism)
+(GPL-3.0; see [LICENSE](./LICENSE) and [NOTICE.md](./NOTICE.md) for upstream
+attribution), based on upstream commit `6d29eb6`. Upstream remains the
+source of the platform itself; this fork layers a private deployment's
+hardening and presentation on top, kept as small, separately reviewable
+commits so upstream changes can still be merged:
+
+- A refraction-themed sign-in / 2FA presentation and a 12-character minimum
+  password length.
+- A single-flight guard so an OAuth authorization decision can never be
+  submitted twice, and localized Telegram audit notifications.
+- Signing material in KV (RS256 private key, ML-DSA seed, session JWT
+  secret, Cap RSW factors) envelope-encrypted with `SECRETS_KEY`, with
+  admin-triggered RS256 rotation and dual-key JWKS during the grace window.
+- Password hashes peppered with a `SECRETS_KEY`-derived HMAC
+  (`pbkdf2p1:`), legacy hashes upgraded transparently on sign-in.
+- Admin-issued one-time password reset links (30 minutes, hash-only
+  storage, no email dependency); using one revokes every session and
+  refresh token.
+- Back-channel logout delivery audited per client, and sent on every
+  credential revocation, not only sign-out.
+- Safe-by-default switches: SAML, public profiles, and user-created teams
+  (including sub-teams) are off until an admin opts in; social login has no
+  seeded sources.
+- Dependency upgrades from an OSV audit, with `overrides` pinning fixed
+  transitive versions.
+
+### Deploying this fork
+
+`app/wrangler.jsonc` is gitignored because it contains account-specific
+resource IDs. Copy the template and fill in your own Cloudflare resources
+(D1 database, two KV namespaces, Secrets Store secret, domain):
+
+```bash
+cp app/wrangler.example.jsonc app/wrangler.jsonc
+# edit app/wrangler.jsonc: database_id, KV ids, store_id, APP_URL, routes
+cd app
+bun install
+bun run db:migrate:prod   # apply D1 migrations to the remote database
+bun run deploy
+```
+
+Bind `SECRETS_KEY` (a 32-byte base64url key in Secrets Store) before first
+use: without it, secrets and signing keys fall back to plaintext storage
+and password hashes are unpeppered. Back that key up — losing it makes
+encrypted values and peppered password hashes unrecoverable. Create the
+first admin immediately after deploy (or pre-create it) and close public
+registration in **Admin → Settings** if this is a private instance.

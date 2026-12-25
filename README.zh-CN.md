@@ -69,3 +69,43 @@ setup 会登录你的 Cloudflare 账号、询问你的 URL、创建数据库和�
 ## 许可证
 
 GNU 通用公共许可证 3.0，详见 [LICENSE](./LICENSE)。第三方许可证见 [NOTICE.md](./NOTICE.md)。
+
+## 关于此 fork
+
+本仓库是 [siiway/prism](https://github.com/siiway/prism) 的 fork
+（GPL-3.0；上游署名见 [LICENSE](./LICENSE) 与 [NOTICE.md](./NOTICE.md)），
+基于上游提交 `6d29eb6`。平台本身来自上游；此 fork 在其上叠加私有部署的
+加固与呈现，拆成小而可独立审查的提交，以便继续合并上游更新：
+
+- 棱镜折射主题登录 / 二次验证页面，密码最短 12 位。
+- OAuth 授权决定单飞守卫（绝不重复提交），Telegram 审计通知中文化。
+- KV 中的签名材料（RS256 私钥、ML-DSA 种子、会话 JWT 密钥、Cap RSW 因子）
+  用 `SECRETS_KEY` 信封加密；管理员可触发 RS256 轮换，宽限期内 JWKS 双钥。
+- 密码哈希加 `SECRETS_KEY` 派生 HMAC pepper（`pbkdf2p1:`），旧哈希登录时
+  透明升级。
+- 管理员签发一次性密码重置链接（30 分钟、只存哈希、无邮件依赖）；使用后
+  撤销全部会话与刷新令牌。
+- 后端通道登出逐客户端审计，且每次凭据撤销都发送，不只登出时。
+- 安全默认开关：SAML、公开资料、用户自建团队（含子团队）默认关闭，
+  管理员逐项开启；社交登录无预置来源。
+- 依 OSV 审计升级依赖，`overrides` 钉住传递依赖修复版。
+
+### 部署此 fork
+
+`app/wrangler.jsonc` 含账号专属资源 ID，已被 gitignore。复制模板并填入
+你自己的 Cloudflare 资源（D1 数据库、两个 KV 命名空间、Secrets Store
+密钥、域名）：
+
+```bash
+cp app/wrangler.example.jsonc app/wrangler.jsonc
+# 编辑 app/wrangler.jsonc：database_id、KV id、store_id、APP_URL、routes
+cd app
+bun install
+bun run db:migrate:prod   # 对远程数据库应用 D1 迁移
+bun run deploy
+```
+
+首次使用前先绑定 `SECRETS_KEY`（Secrets Store 中的 32 字节 base64url
+密钥）：没有它，密钥与签名材料会回落明文存储，密码哈希也不加 pepper。
+请备份该密钥——丢失后加密值与 pepper 密码哈希都无法恢复。部署后立即创建
+首个管理员（或预先创建），私有实例请在**管理 → 设置**中关闭公开注册。
