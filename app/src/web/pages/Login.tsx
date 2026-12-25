@@ -361,7 +361,11 @@ export function Login() {
 
         {/* Keep form labels, captcha prompts, and OAuth button text out of
             search-engine snippets so Google uses the page's meta description. */}
-        <div key={shakeKey} data-nosnippet="" className={`${styles.controls}${error ? " prism-shake" : ""}`}>
+        <div
+          key={shakeKey}
+          data-nosnippet=""
+          className={`${styles.controls}${error ? " prism-shake" : ""}`}
+        >
           {errorParamMessage && (
             <MessageBar intent="error">
               <MessageBarBody>{errorParamMessage}</MessageBarBody>
@@ -433,10 +437,16 @@ export function Login() {
                           if (totpCodeError) setTotpCodeError("");
                           if (digits.length > 1) {
                             setTotpCode(digits.slice(0, 6));
-                            otpRefs.current[Math.min(digits.length, 5)]?.focus();
+                            otpRefs.current[
+                              Math.min(digits.length, 5)
+                            ]?.focus();
                             return;
                           }
-                          const next = (totpCode.slice(0, i) + digits + totpCode.slice(i + 1)).slice(0, 6);
+                          const next = (
+                            totpCode.slice(0, i) +
+                            digits +
+                            totpCode.slice(i + 1)
+                          ).slice(0, 6);
                           setTotpCode(next);
                           if (digits && i < 5) otpRefs.current[i + 1]?.focus();
                         }}
@@ -446,11 +456,16 @@ export function Login() {
                           }
                         }}
                         onPaste={(e) => {
-                          const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+                          const digits = e.clipboardData
+                            .getData("text")
+                            .replace(/\D/g, "")
+                            .slice(0, 6);
                           if (digits) {
                             e.preventDefault();
                             setTotpCode(digits);
-                            otpRefs.current[Math.min(digits.length, 5)]?.focus();
+                            otpRefs.current[
+                              Math.min(digits.length, 5)
+                            ]?.focus();
                           }
                         }}
                       />
@@ -458,7 +473,10 @@ export function Login() {
                   ))}
                 </div>
                 {totpCodeError && (
-                  <Text size={200} style={{ color: tokens.colorPaletteRedForeground1 }}>
+                  <Text
+                    size={200}
+                    style={{ color: tokens.colorPaletteRedForeground1 }}
+                  >
                     {totpCodeError}
                   </Text>
                 )}

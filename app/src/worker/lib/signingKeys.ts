@@ -215,7 +215,12 @@ export async function getRsaKeyPair(env: Env): Promise<RsaKeyPair> {
       ["sign"],
     ),
   ]);
-  return { kid: active.kid, publicKey, privateKey, publicKeyJwk: active.publicKeyJwk };
+  return {
+    kid: active.kid,
+    publicKey,
+    privateKey,
+    publicKeyJwk: active.publicKeyJwk,
+  };
 }
 
 /** Every public key JWKS should publish: active first, then unexpired
@@ -230,9 +235,7 @@ export async function getRsaPublicKeys(
   }));
 }
 
-export async function signingKeyStatus(
-  env: Env,
-): Promise<SigningKeyStatus> {
+export async function signingKeyStatus(env: Env): Promise<SigningKeyStatus> {
   const set = await loadKeySet(env);
   return {
     active_kid: set.active.kid,

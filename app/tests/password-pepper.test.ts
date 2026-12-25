@@ -24,19 +24,34 @@ beforeEach(() => resetSecretKeyCache());
 
 describe("password pepper", () => {
   test("new hashes use the peppered format when SECRETS_KEY is bound", async () => {
-    const stored = await hashPasswordForEnv(makeEnv(MASTER_KEY), "correct horse");
+    const stored = await hashPasswordForEnv(
+      makeEnv(MASTER_KEY),
+      "correct horse",
+    );
     expect(stored).toStartWith("pbkdf2p1:");
-    const check = await verifyPasswordForEnv(makeEnv(MASTER_KEY), "correct horse", stored);
+    const check = await verifyPasswordForEnv(
+      makeEnv(MASTER_KEY),
+      "correct horse",
+      stored,
+    );
     expect(check).toEqual({ ok: true, needsUpgrade: false });
-    const wrong = await verifyPasswordForEnv(makeEnv(MASTER_KEY), "wrong horse", stored);
+    const wrong = await verifyPasswordForEnv(
+      makeEnv(MASTER_KEY),
+      "wrong horse",
+      stored,
+    );
     expect(wrong.ok).toBe(false);
   });
 
   test("a peppered hash does not verify under a different key or none", async () => {
-    const stored = await hashPasswordForEnv(makeEnv(MASTER_KEY), "correct horse");
+    const stored = await hashPasswordForEnv(
+      makeEnv(MASTER_KEY),
+      "correct horse",
+    );
     resetSecretKeyCache();
     expect(
-      (await verifyPasswordForEnv(makeEnv(OTHER_KEY), "correct horse", stored)).ok,
+      (await verifyPasswordForEnv(makeEnv(OTHER_KEY), "correct horse", stored))
+        .ok,
     ).toBe(false);
     resetSecretKeyCache();
     expect(
@@ -50,13 +65,24 @@ describe("password pepper", () => {
     expect(passwordHashNeedsUpgrade(legacy, true)).toBe(true);
     expect(passwordHashNeedsUpgrade(legacy, false)).toBe(false);
 
-    const check = await verifyPasswordForEnv(makeEnv(MASTER_KEY), "correct horse", legacy);
+    const check = await verifyPasswordForEnv(
+      makeEnv(MASTER_KEY),
+      "correct horse",
+      legacy,
+    );
     expect(check).toEqual({ ok: true, needsUpgrade: true });
 
     // The upgraded hash verifies in the new format and needs no upgrade.
-    const upgraded = await hashPasswordForEnv(makeEnv(MASTER_KEY), "correct horse");
+    const upgraded = await hashPasswordForEnv(
+      makeEnv(MASTER_KEY),
+      "correct horse",
+    );
     expect(
-      await verifyPasswordForEnv(makeEnv(MASTER_KEY), "correct horse", upgraded),
+      await verifyPasswordForEnv(
+        makeEnv(MASTER_KEY),
+        "correct horse",
+        upgraded,
+      ),
     ).toEqual({ ok: true, needsUpgrade: false });
   });
 

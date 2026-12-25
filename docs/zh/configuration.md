@@ -23,9 +23,9 @@ description: 运行时配置键，以及 Wrangler 绑定、环境变量和密钥
 | `custom_css`                 | string  | `""`                            | 作为 `<style>` 块注入每个页面                                  |
 | `show_powered_by`            | boolean | `true`                          | 在页脚显示“由 Prism 驱动”源代码链接                            |
 | `disable_search_indexing`    | boolean | `false`                         | 向搜索引擎隐藏站点（`noindex`、`Disallow: /`、关闭站点地图）   |
-| `disable_user_create_team`   | boolean | `true`                         | 隐藏“新建团队”——仅管理员可创建团队                             |
+| `disable_user_create_team`   | boolean | `true`                          | 隐藏“新建团队”——仅管理员可创建团队                             |
 | `disable_user_create_app`    | boolean | `false`                         | 隐藏“新建应用”——仅管理员可创建应用                             |
-| `saml_enabled`               | boolean | `false`                          | 允许应用使用 [SAML](saml.md)。管理员可按所有者和按应用单独设置 |
+| `saml_enabled`               | boolean | `false`                         | 允许应用使用 [SAML](saml.md)。管理员可按所有者和按应用单独设置 |
 | `allow_alt_email_login`      | boolean | `true`                          | 允许用户使用任意已验证的次要邮箱登录                           |
 | `security_contact`           | string  | `""`                            | 用于漏洞报告的 `mailto:` 地址或 https URL                      |
 | `security_policy_url`        | string  | `""`                            | 指向你的披露政策的链接                                         |
@@ -116,7 +116,7 @@ Cloudflare 通过全球主机和中国大陆主机（`challenges.cloudflare-cn.c
 
 | 键                                       | 默认值  | 说明                                   |
 | ---------------------------------------- | ------- | -------------------------------------- |
-| `enable_public_profiles`                 | `false`  | 主开关。`false` = 所有资料页面返回 404 |
+| `enable_public_profiles`                 | `false` | 主开关。`false` = 所有资料页面返回 404 |
 | `default_profile_show_display_name`      | `true`  |                                        |
 | `default_profile_show_avatar`            | `true`  |                                        |
 | `default_profile_show_email`             | `false` |                                        |

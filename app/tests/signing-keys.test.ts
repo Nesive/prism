@@ -15,9 +15,7 @@ const MASTER_KEY = bufToBase64url(new Uint8Array(32).fill(7));
 function makeEnv(kv: MemoryKv, withKey = true): Env {
   return {
     KV_SESSIONS: kv,
-    ...(withKey
-      ? { SECRETS_KEY: { get: async () => MASTER_KEY } }
-      : {}),
+    ...(withKey ? { SECRETS_KEY: { get: async () => MASTER_KEY } } : {}),
   } as unknown as Env;
 }
 

@@ -41,7 +41,14 @@ export async function issuePasswordResetToken(
       .prepare(
         "INSERT INTO password_reset_tokens (id, user_id, token_hash, created_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)",
       )
-      .bind(randomId(), userId, await sha256Hex(token), createdBy, now, expiresAt),
+      .bind(
+        randomId(),
+        userId,
+        await sha256Hex(token),
+        createdBy,
+        now,
+        expiresAt,
+      ),
   ]);
   return { token, expires_at: expiresAt };
 }

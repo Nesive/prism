@@ -16,10 +16,7 @@ import { getIp } from "../lib/clientIp";
 import { redactIp } from "../../shared/ip";
 import { collapseSessionIps, geoJson } from "../lib/geo";
 import { randomId } from "../lib/crypto";
-import {
-  hashPasswordForEnv,
-  verifyPasswordForEnv,
-} from "../lib/passwords";
+import { hashPasswordForEnv, verifyPasswordForEnv } from "../lib/passwords";
 import {
   emailConfigFromSite,
   sendEmail,
@@ -1216,12 +1213,9 @@ app.delete("/sessions", requireAuth, async (c) => {
     .bind(user.id, currentSessionId ?? "")
     .run();
   // Panic button: tell connected apps too, best-effort.
-  await deliverBackChannelLogout(
-    c.env,
-    c.executionCtx,
-    user.id,
-    null,
-  ).catch(() => {});
+  await deliverBackChannelLogout(c.env, c.executionCtx, user.id, null).catch(
+    () => {},
+  );
   return c.json({
     revoked: result.meta.changes ?? 0,
   });

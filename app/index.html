@@ -26,14 +26,38 @@
          import: Vite only injects JS-imported CSS once the module runs, so
          in dev the server-rendered page painted unstyled (default margins,
          no box-sizing reset) before snapping into place. -->
-    <link rel="preload" href="/fonts/zhuziwan/ZhuZiAWan-0.woff2" as="font" type="font/woff2" crossorigin />
+    <link
+      rel="preload"
+      href="/fonts/zhuziwan/ZhuZiAWan-0.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="/src/web/index.css" />
     <script>
-      (function(){var done=function(){if(document.body){document.body.classList.add("fontok")}else{document.addEventListener('DOMContentLoaded',done)}};
-      if(document.fonts&&document.fonts.load){document.fonts.load('16px ZhuZiAWan').then(done,done);setTimeout(done,2500);}
-      else{window.addEventListener('DOMContentLoaded',done);}})();
+      (function () {
+        var done = function () {
+          if (document.body) {
+            document.body.classList.add("fontok");
+          } else {
+            document.addEventListener("DOMContentLoaded", done);
+          }
+        };
+        if (document.fonts && document.fonts.load) {
+          document.fonts.load("16px ZhuZiAWan").then(done, done);
+          setTimeout(done, 2500);
+        } else {
+          window.addEventListener("DOMContentLoaded", done);
+        }
+      })();
     </script>
-    <noscript><style>body{opacity:1}</style></noscript>
+    <noscript
+      ><style>
+        body {
+          opacity: 1;
+        }
+      </style></noscript
+    >
 
     <!-- Remove credentials/profile caches written by older builds before any
          application or third-party code can observe them. Browser sessions

@@ -42,8 +42,12 @@ describe("admin-issued password reset links", () => {
 
   test("peek does not consume; consume sets password and revokes everything", async () => {
     const { token } = await issuePasswordResetToken(env.DB, "alice", "admin-1");
-    expect((await peekPasswordResetToken(env.DB, token))?.username).toBe("alice");
-    expect((await peekPasswordResetToken(env.DB, token))?.username).toBe("alice");
+    expect((await peekPasswordResetToken(env.DB, token))?.username).toBe(
+      "alice",
+    );
+    expect((await peekPasswordResetToken(env.DB, token))?.username).toBe(
+      "alice",
+    );
 
     const userId = await consumePasswordResetToken(
       env,
@@ -55,18 +59,34 @@ describe("admin-issued password reset links", () => {
     const user = sqlite
       .query("SELECT password_hash FROM users WHERE id = 'alice'")
       .get() as { password_hash: string };
-    expect(await verifyPassword("a-brand-new-password", user.password_hash)).toBe(true);
-    expect(sqlite.query("SELECT COUNT(*) AS n FROM sessions").get()).toEqual({ n: 0 });
-    expect(sqlite.query("SELECT COUNT(*) AS n FROM oauth_tokens").get()).toEqual({ n: 0 });
+    expect(
+      await verifyPassword("a-brand-new-password", user.password_hash),
+    ).toBe(true);
+    expect(sqlite.query("SELECT COUNT(*) AS n FROM sessions").get()).toEqual({
+      n: 0,
+    });
+    expect(
+      sqlite.query("SELECT COUNT(*) AS n FROM oauth_tokens").get(),
+    ).toEqual({ n: 0 });
   });
 
   test("a token can be consumed only once", async () => {
     const { token } = await issuePasswordResetToken(env.DB, "alice", null);
     expect(
-      await consumePasswordResetToken(env, executionCtx, token, "first-password-1"),
+      await consumePasswordResetToken(
+        env,
+        executionCtx,
+        token,
+        "first-password-1",
+      ),
     ).toBe("alice");
     expect(
-      await consumePasswordResetToken(env, executionCtx, token, "second-password-2"),
+      await consumePasswordResetToken(
+        env,
+        executionCtx,
+        token,
+        "second-password-2",
+      ),
     ).toBeNull();
     expect(await peekPasswordResetToken(env.DB, token)).toBeNull();
   });
@@ -75,14 +95,21 @@ describe("admin-issued password reset links", () => {
     const first = await issuePasswordResetToken(env.DB, "alice", null);
     const second = await issuePasswordResetToken(env.DB, "alice", null);
     expect(await peekPasswordResetToken(env.DB, first.token)).toBeNull();
-    expect((await peekPasswordResetToken(env.DB, second.token))?.user_id).toBe("alice");
+    expect((await peekPasswordResetToken(env.DB, second.token))?.user_id).toBe(
+      "alice",
+    );
   });
 
   test("expired and unknown tokens are refused", async () => {
     const { token } = await issuePasswordResetToken(env.DB, "alice", null, -1);
     expect(await peekPasswordResetToken(env.DB, token)).toBeNull();
     expect(
-      await consumePasswordResetToken(env, executionCtx, token, "some-password-123"),
+      await consumePasswordResetToken(
+        env,
+        executionCtx,
+        token,
+        "some-password-123",
+      ),
     ).toBeNull();
     expect(await peekPasswordResetToken(env.DB, "not-a-real-token")).toBeNull();
   });

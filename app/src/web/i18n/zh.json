@@ -123,13 +123,7 @@
     "tgVerifying": "正在验证 Telegram 登录…",
     "emailPlaceholder": "you@example.com",
     "usernamePlaceholder": "zhangsan",
-    "prismServices": [
-      "博客",
-      "网盘",
-      "云盘",
-      "统计",
-      "短链"
-    ],
+    "prismServices": ["博客", "网盘", "云盘", "统计", "短链"],
     "prismHeadline1": "一束光进来，",
     "prismHeadline2": "每扇门都亮。",
     "prismSub": "棱镜把一束光分开；统一登录把一个账号，送到全部服务。",

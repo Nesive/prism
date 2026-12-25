@@ -72,10 +72,7 @@ function PrismScene() {
           />
         ))}
         <polygon className="prism-glass" points="300,120 196,420 404,420" />
-        <polygon
-          className="prism-glassedge"
-          points="300,120 196,420 404,420"
-        />
+        <polygon className="prism-glassedge" points="300,120 196,420 404,420" />
         <line className="prism-base" x1="120" y1="420" x2="560" y2="420" />
       </svg>
       <ul className="prism-svc">

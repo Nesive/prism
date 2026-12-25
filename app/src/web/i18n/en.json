@@ -123,13 +123,7 @@
     "tgVerifying": "Verifying your Telegram sign-in…",
     "emailPlaceholder": "you@example.com",
     "usernamePlaceholder": "johndoe",
-    "prismServices": [
-      "Blog",
-      "Drive",
-      "Cloud",
-      "Stats",
-      "Links"
-    ],
+    "prismServices": ["Blog", "Drive", "Cloud", "Stats", "Links"],
     "prismHeadline1": "One beam in,",
     "prismHeadline2": "every door lit.",
     "prismSub": "A prism splits one beam; unified sign-in sends one account to every service.",

@@ -28,9 +28,9 @@ the config API.
 | `custom_css`                 | string  | `""`                            | Injected as a `<style>` block on every page                                |
 | `show_powered_by`            | boolean | `true`                          | Show the "Powered by Prism" source link in the footer                      |
 | `disable_search_indexing`    | boolean | `false`                         | Hide the site from search engines (`noindex`, `Disallow: /`, no sitemap)   |
-| `disable_user_create_team`   | boolean | `true`                         | Hide "New team" — only admins can create teams                             |
+| `disable_user_create_team`   | boolean | `true`                          | Hide "New team" — only admins can create teams                             |
 | `disable_user_create_app`    | boolean | `false`                         | Hide "New application" — only admins can create apps                       |
-| `saml_enabled`               | boolean | `false`                          | Let apps use [SAML](saml.md). Admins can override it per owner and per app |
+| `saml_enabled`               | boolean | `false`                         | Let apps use [SAML](saml.md). Admins can override it per owner and per app |
 | `allow_alt_email_login`      | boolean | `true`                          | Let users sign in with any verified secondary email                        |
 | `security_contact`           | string  | `""`                            | `mailto:` address or https URL for vulnerability reports                   |
 | `security_policy_url`        | string  | `""`                            | Link to your disclosure policy                                             |
@@ -148,7 +148,7 @@ public.
 
 | Key                                      | Default | Description                                            |
 | ---------------------------------------- | ------- | ------------------------------------------------------ |
-| `enable_public_profiles`                 | `false`  | Master switch. `false` = all profile pages 404         |
+| `enable_public_profiles`                 | `false` | Master switch. `false` = all profile pages 404         |
 | `default_profile_show_display_name`      | `true`  |                                                        |
 | `default_profile_show_avatar`            | `true`  |                                                        |
 | `default_profile_show_email`             | `false` |                                                        |

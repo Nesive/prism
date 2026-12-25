@@ -535,9 +535,7 @@ async function deliverTelegram(
     `<b>【${escapeHtml(siteName)}】安全事件</b>`,
     `<b>事件：</b>${escapeHtml(ACTION_ZH[event.action] ?? event.action)}`,
     event.actorName ? `<b>账号：</b>${escapeHtml(event.actorName)}` : "",
-    event.resourceName
-      ? `<b>对象：</b>${escapeHtml(event.resourceName)}`
-      : "",
+    event.resourceName ? `<b>对象：</b>${escapeHtml(event.resourceName)}` : "",
     event.ip ? `<b>来源：</b>${escapeHtml(event.ip)}` : "",
     "不是你操作的，请立即登录检查。",
   ].filter(Boolean);

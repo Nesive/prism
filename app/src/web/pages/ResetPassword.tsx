@@ -71,9 +71,7 @@ export function ResetPassword() {
 
   const mismatch = confirm.length > 0 && confirm !== password;
   const canSubmit =
-    !busy &&
-    password.length >= PASSWORD_MIN_LENGTH &&
-    confirm === password;
+    !busy && password.length >= PASSWORD_MIN_LENGTH && confirm === password;
 
   const submit = async () => {
     if (!canSubmit) return;
@@ -103,7 +101,9 @@ export function ResetPassword() {
         ) : !token || peek.isError ? (
           <>
             <MessageBar intent="error">{t("resetPassword.invalid")}</MessageBar>
-            <Text className={styles.muted}>{t("resetPassword.invalidHint")}</Text>
+            <Text className={styles.muted}>
+              {t("resetPassword.invalidHint")}
+            </Text>
             <Button onClick={() => navigate("/login")}>
               {t("resetPassword.goLogin")}
             </Button>
@@ -156,7 +156,9 @@ export function ResetPassword() {
             >
               {busy ? <Spinner size="tiny" /> : t("resetPassword.submit")}
             </Button>
-            <Text className={styles.muted}>{t("resetPassword.revokeNote")}</Text>
+            <Text className={styles.muted}>
+              {t("resetPassword.revokeNote")}
+            </Text>
           </>
         )}
       </div>

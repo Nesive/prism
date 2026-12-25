@@ -11,10 +11,7 @@ import {
   resolveSelfConvert,
 } from "../lib/userCapabilities";
 import { Hono } from "hono";
-import {
-  hashPasswordForEnv,
-  verifyPasswordForEnv,
-} from "../lib/passwords";
+import { hashPasswordForEnv, verifyPasswordForEnv } from "../lib/passwords";
 import { requireAuth } from "../middleware/auth";
 import { readSessionCookie, setSessionCookie } from "../lib/cookies";
 import {
