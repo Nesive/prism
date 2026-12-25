@@ -26,6 +26,12 @@ import { useSiteName } from "../../lib/useSiteName";
 import { ApiError } from "../../lib/api";
 import { apiErrorText } from "../../lib/apiError";
 import { useApi } from "../../lib/api-context";
+import {
+  claimDecision,
+  isDecisionRedirected,
+  markDecisionRedirected,
+  releaseDecision,
+} from "../../lib/decisionGuard";
 import { scopeLabel } from "../../lib/scopeLabels";
 import { AuthShell } from "../../components/AuthShell";
 import { useAuthStore } from "../../store/auth";
@@ -142,11 +148,17 @@ export function Authorize() {
   const canAlwaysAuthorize =
     data && !data.app.is_first_party && !requiresTeamGrant;
 
+  // Module-level single-flight key for this exact authorization request:
+  // survives remounts that reset component refs, so auto-approve plus a
+  // remount (or a double click) can never POST the decision twice.
+  const decisionKey = `oauth-authorize:${searchParams.toString()}`;
+
   const handleDecision = async (
     action: "approve" | "deny",
     mode: "once" | "always" = "once",
   ) => {
     if (!data) return;
+    if (!claimDecision(decisionKey)) return;
     setTeamScopeError(null);
     setLoading(true);
     try {
@@ -178,12 +190,23 @@ export function Authorize() {
           ? { revoke_existing_tokens: true }
           : {}),
       });
+      markDecisionRedirected(decisionKey);
       window.location.href = res.redirect;
     } catch (err) {
+      // A redirect already issued (e.g. the successful code callback) wins:
+      // a late failure — typically this fetch being aborted by that very
+      // navigation — must never overwrite it with an error callback.
+      if (isDecisionRedirected(decisionKey)) return;
+      if (err instanceof Error && err.name === "AbortError") {
+        releaseDecision(decisionKey);
+        setLoading(false);
+        return;
+      }
       if (err instanceof ApiError) {
         // Session expired / invalid during the POST — redirect to login
         // so the user can re-authenticate and return to the consent screen.
         if (err.status === 401 || err.code === "unauthorized") {
+          releaseDecision(decisionKey);
           const loginUrl = `/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`;
           navigate(loginUrl, { replace: true });
           return;
@@ -196,6 +219,7 @@ export function Authorize() {
           errorCode === "team_scope_forbidden" ||
           errorCode === "team_scope_owner_required"
         ) {
+          releaseDecision(decisionKey);
           setTeamScopeError(humanMsg);
           setLoading(false);
           return;
@@ -208,16 +232,18 @@ export function Authorize() {
         // For the app's developers, not the person here: the stable code.
         url.searchParams.set("error_description", errorCode);
         if (params.state) url.searchParams.set("state", params.state);
+        markDecisionRedirected(decisionKey);
         window.location.href = url.toString();
       } else {
         const redirectTarget = data?.redirect_uri ?? params.redirect_uri;
         const url = new URL(redirectTarget);
         url.searchParams.set("error", "server_error");
         if (params.state) url.searchParams.set("state", params.state);
+        markDecisionRedirected(decisionKey);
         window.location.href = url.toString();
       }
     } finally {
-      setLoading(false);
+      if (!isDecisionRedirected(decisionKey)) setLoading(false);
     }
   };
 
@@ -232,12 +258,15 @@ export function Authorize() {
     if (data?.prompt_none_error) {
       const target = data.redirect_uri;
       if (!target) return;
+      if (!claimDecision(decisionKey)) return;
       const url = new URL(target);
       url.searchParams.set("error", data.prompt_none_error);
       const st = data.state ?? params.state;
       if (st) url.searchParams.set("state", st);
+      markDecisionRedirected(decisionKey);
       window.location.href = url.toString();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- decisionKey derives from the query string
   }, [data, params.state]);
 
   // OIDC prompt=login / max_age: force a fresh authentication, then return here
