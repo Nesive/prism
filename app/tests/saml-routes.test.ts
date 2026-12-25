@@ -1904,7 +1904,7 @@ describe("OIDC end_session", () => {
     sqlite.query("SELECT 1 FROM sessions WHERE id = 's1'").get() !== null;
 
   async function idToken(sub: string, sid: string | null = "s1") {
-    const keys = await getRsaKeyPair(env.KV_SESSIONS);
+    const keys = await getRsaKeyPair(env);
     return signIdTokenRS256(
       { iss: env.APP_URL, sub, aud: "client-1", ...(sid ? { sid } : {}) },
       keys.privateKey,
@@ -2002,7 +2002,7 @@ describe("signing out without asking, first-party only", () => {
        VALUES ('c1', 'u1', 'client-1', '["openid"]', 1, 0)`,
     );
     const cookie = await sessionCookie();
-    const keys = await getRsaKeyPair(env.KV_SESSIONS);
+    const keys = await getRsaKeyPair(env);
     const hint = await signIdTokenRS256(
       { iss: env.APP_URL, sub: "u1", aud: "client-1", sid: "s1" },
       keys.privateKey,

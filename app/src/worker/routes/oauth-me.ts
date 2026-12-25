@@ -105,7 +105,7 @@ async function resolveBearerToken(
     // JWT access token
     let payload;
     try {
-      const mldsaKey = await getMLDSAKey(c.env.KV_SESSIONS);
+      const mldsaKey = await getMLDSAKey(c.env);
       payload = verifyAccessToken(raw, mldsaKey.publicKey);
     } catch {
       return null;

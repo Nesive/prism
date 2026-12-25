@@ -81,6 +81,7 @@ export const AUDIT_EVENT_CATALOG: Record<
       "migrate_image_proxy",
       "migrate_teams_as_users",
       "secrets.migrate",
+      "signing_key.rotate",
       "db.query.read",
       "db.query.write",
       "db.query.error",

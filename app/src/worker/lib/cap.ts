@@ -36,6 +36,12 @@ import {
   timingSafeStrEqual,
 } from "./crypto";
 import { claimReplayValue } from "./securityState";
+import {
+  decryptSecret,
+  encryptSecret,
+  isEncryptedSecret,
+  isSecretsKeyConfigured,
+} from "./secretCrypto";
 
 /** Scope bound into the challenge JWT, so a token minted for captcha cannot be
  *  replayed against some other capjs-core surface. */
@@ -66,7 +72,7 @@ export interface CapEmbeddedOptions {
  *  of one cannot be reused as the other. capjs-core wants a stable string
  *  ≥16 bytes; a 64-hex-char digest satisfies that across restarts. */
 async function getCapSecret(env: Env): Promise<string> {
-  const jwt = await getJwtSecret(env.KV_SESSIONS);
+  const jwt = await getJwtSecret(env);
   return sha256Hex(`${jwt}\0cap-v1`);
 }
 
@@ -80,12 +86,24 @@ function jwkBase64urlToBigInt(value: string): bigint {
  *  RSW sequential time-lock puzzle. Uses native WebCrypto for fast generation
  *  and caches the deserialized object in memory so capjs-core's WeakMap minter
  *  cache stays warm across requests in the same isolate. */
-async function getCapRswKeypair(kv: KVNamespace): Promise<RswKeypair> {
+async function getCapRswKeypair(env: Env): Promise<RswKeypair> {
+  const kv = env.KV_SESSIONS;
   const existing = await kv.get(CAP_RSW_KEYPAIR_KEY);
   if (existing) {
     if (cachedRswKeypair?.raw === existing) return cachedRswKeypair.keypair;
+    // Stored envelope-encrypted when SECRETS_KEY is bound; legacy plaintext
+    // JSON is read compatibly and migrated on first read.
+    let raw = existing;
+    if (isEncryptedSecret(existing)) {
+      const plain = await decryptSecret(env, existing);
+      if (!plain) throw new Error("Stored Cap RSW keypair is unreadable");
+      raw = plain;
+    } else if (isSecretsKeyConfigured(env)) {
+      const wrapped = await encryptSecret(env, existing);
+      if (wrapped) await kv.put(CAP_RSW_KEYPAIR_KEY, wrapped);
+    }
     const keypair = deserializeRswKeypair(
-      JSON.parse(existing) as SerializedRswKeypair,
+      JSON.parse(raw) as SerializedRswKeypair,
     );
     cachedRswKeypair = { raw: existing, keypair };
     return keypair;
@@ -116,8 +134,11 @@ async function getCapRswKeypair(kv: KVNamespace): Promise<RswKeypair> {
     bits: 2048,
   };
   const raw = JSON.stringify(serializeRswKeypair(keypair));
-  await kv.put(CAP_RSW_KEYPAIR_KEY, raw);
-  cachedRswKeypair = { raw, keypair };
+  const stored = isSecretsKeyConfigured(env)
+    ? await encryptSecret(env, raw)
+    : raw;
+  await kv.put(CAP_RSW_KEYPAIR_KEY, stored ?? raw);
+  cachedRswKeypair = { raw: stored ?? raw, keypair };
   return keypair;
 }
 
@@ -177,7 +198,7 @@ export async function issueCapChallenge(
   }
 
   if (opts.protocol === "rsw") {
-    const keypair = await getCapRswKeypair(env.KV_SESSIONS);
+    const keypair = await getCapRswKeypair(env);
     return generateChallenge(secret, {
       format: 2,
       protocols: opts.instrumentation ? ["rsw", "instrumentation"] : ["rsw"],

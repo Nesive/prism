@@ -52,7 +52,7 @@ async function loadAuth(c: Context<AppEnv>) {
   if (!token) return null;
 
   try {
-    const secret = await getJwtSecret(c.env.KV_SESSIONS);
+    const secret = await getJwtSecret(c.env);
     const payload = await verifyJWT(token, secret);
     const session = await c.env.DB.prepare(
       `SELECT s.id, s.user_id, u.is_active

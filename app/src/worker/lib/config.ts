@@ -1,7 +1,6 @@
 // Site configuration loader from D1
 
 import type { SiteConfig, SiteConfigRow } from "../types";
-import { randomId } from "./crypto";
 import { SENSITIVE_CONFIG_KEYS, encryptSecret } from "./secretCrypto";
 
 const DEFAULT_CONFIG: SiteConfig = {
@@ -311,89 +310,13 @@ export async function isInitialized(db: D1Database): Promise<boolean> {
   return getConfigValue(db, "initialized");
 }
 
-// ─── JWT secret (auto-generated, stored in KV, never exposed via config API) ──
-
-const JWT_SECRET_KEY = "system:jwt_secret";
-
-export async function getJwtSecret(kv: KVNamespace): Promise<string> {
-  const existing = await kv.get(JWT_SECRET_KEY);
-  if (existing) return existing;
-
-  // First call: generate a cryptographically random 256-bit secret
-  const secret = randomId(32);
-
-  await kv.put(JWT_SECRET_KEY, secret);
-  return secret;
-}
-
-// ─── RSA keypair for ID token signing (RS256 / JWKS) ─────────────────────────
-
-const RSA_KEYPAIR_KEY = "system:rsa_keypair";
-
-interface StoredKeyPair {
-  kid: string;
-  publicKeyJwk: JsonWebKey;
-  privateKeyJwk: JsonWebKey;
-}
-
-export interface RsaKeyPair {
-  kid: string;
-  publicKey: CryptoKey;
-  privateKey: CryptoKey;
-  publicKeyJwk: JsonWebKey;
-}
-
-export async function getRsaKeyPair(kv: KVNamespace): Promise<RsaKeyPair> {
-  const stored = await kv.get(RSA_KEYPAIR_KEY);
-  if (stored) {
-    const { kid, publicKeyJwk, privateKeyJwk } = JSON.parse(
-      stored,
-    ) as StoredKeyPair;
-    const [publicKey, privateKey] = await Promise.all([
-      crypto.subtle.importKey(
-        "jwk",
-        publicKeyJwk,
-        { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-        true,
-        ["verify"],
-      ),
-      crypto.subtle.importKey(
-        "jwk",
-        privateKeyJwk,
-        { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-        true,
-        ["sign"],
-      ),
-    ]);
-    return { kid, publicKey, privateKey, publicKeyJwk };
-  }
-
-  const keyPair = (await crypto.subtle.generateKey(
-    {
-      name: "RSASSA-PKCS1-v1_5",
-      modulusLength: 2048,
-      publicExponent: new Uint8Array([1, 0, 1]),
-      hash: "SHA-256",
-    },
-    true,
-    ["sign", "verify"],
-  )) as CryptoKeyPair;
-
-  const [publicKeyJwk, privateKeyJwk] = (await Promise.all([
-    crypto.subtle.exportKey("jwk", keyPair.publicKey),
-    crypto.subtle.exportKey("jwk", keyPair.privateKey),
-  ])) as [JsonWebKey, JsonWebKey];
-
-  const kid = crypto.randomUUID();
-  await kv.put(
-    RSA_KEYPAIR_KEY,
-    JSON.stringify({ kid, publicKeyJwk, privateKeyJwk }),
-  );
-
-  return {
-    kid,
-    publicKey: keyPair.publicKey,
-    privateKey: keyPair.privateKey,
-    publicKeyJwk,
-  };
-}
+// Signing keys (JWT secret + RS256 keypair) live in signingKeys.ts;
+// re-exported here for the call sites that already import from config.
+export {
+  getJwtSecret,
+  getRsaKeyPair,
+  getRsaPublicKeys,
+  rotateRsaKeyPair,
+  signingKeyStatus,
+  type RsaKeyPair,
+} from "./signingKeys";

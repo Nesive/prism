@@ -1415,7 +1415,7 @@ app.post("/token", rejectRepeatedParams, async (c) => {
     };
     if (refreshToken) response.refresh_token = refreshToken;
     if (scopes.includes("openid")) {
-      const rsaKeyPair = await getRsaKeyPair(c.env.KV_SESSIONS);
+      const rsaKeyPair = await getRsaKeyPair(c.env);
       response.id_token = await buildIdToken(
         user,
         clientId,
@@ -1687,7 +1687,7 @@ app.post("/token", rejectRepeatedParams, async (c) => {
     };
     if (refreshToken) response.refresh_token = refreshToken;
     if (scopes.includes("openid")) {
-      const rsaKeyPair = await getRsaKeyPair(c.env.KV_SESSIONS);
+      const rsaKeyPair = await getRsaKeyPair(c.env);
       response.id_token = await buildIdToken(
         user,
         clientId,
@@ -2474,7 +2474,7 @@ app.post("/introspect", rejectRepeatedParams, async (c) => {
   if (token.split(".").length === 3) {
     // JWT — verify signature first, then look up by jti for revocation
     try {
-      const mldsaKey = await getMLDSAKey(c.env.KV_SESSIONS);
+      const mldsaKey = await getMLDSAKey(c.env);
       const payload = verifyAccessToken(token, mldsaKey.publicKey);
       tokenRow = await c.env.DB.prepare(
         "SELECT * FROM oauth_tokens WHERE id = ?",
@@ -2631,7 +2631,7 @@ async function handleEndSession(c: Context<AppEnv>): Promise<Response> {
   // is still accepted (the session is ending); an unverifiable one is ignored.
   if (idTokenHint) {
     try {
-      const rsa = await getRsaKeyPair(c.env.KV_SESSIONS);
+      const rsa = await getRsaKeyPair(c.env);
       const payload = await verifyIdTokenRS256(idTokenHint, rsa.publicKey);
       const aud = payload.aud;
       if (typeof aud === "string") clientIdHint = aud;
@@ -2753,7 +2753,7 @@ async function lookupAccessToken(
 
   if (token.split(".").length === 3) {
     try {
-      const mldsaKey = await getMLDSAKey(c.env.KV_SESSIONS);
+      const mldsaKey = await getMLDSAKey(c.env);
       const payload = verifyAccessToken(token, mldsaKey.publicKey);
       tokenRow = await c.env.DB.prepare(
         "SELECT user_id, subject, scopes, expires_at, client_id, dpop_jkt, resource FROM oauth_tokens WHERE id = ?",
@@ -2990,7 +2990,7 @@ async function mintAccessToken(
   },
 ): Promise<string> {
   if (!app.use_jwt_tokens || t.subject) return randomBase64url(48);
-  const mldsaKey = await getMLDSAKey(c.env.KV_SESSIONS);
+  const mldsaKey = await getMLDSAKey(c.env);
   return signAccessToken(
     {
       iss: c.env.APP_URL,

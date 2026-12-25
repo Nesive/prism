@@ -2,7 +2,7 @@
 
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { getRsaKeyPair, getConfigValue } from "../lib/config";
+import { getRsaPublicKeys, getConfigValue } from "../lib/config";
 import type { Variables } from "../types";
 import { USER_GRANTABLE_SCOPES } from "../../shared/scopes";
 
@@ -175,18 +175,18 @@ app.get("/change-password", (c) =>
 );
 
 app.get("/jwks.json", async (c) => {
-  const rsa = await getRsaKeyPair(c.env.KV_SESSIONS);
+  // Active key first, then verify-only previous keys still inside their
+  // rotation grace window, so pre-rotation tokens keep verifying.
+  const keys = await getRsaPublicKeys(c.env);
   return c.json({
-    keys: [
-      {
-        kty: rsa.publicKeyJwk.kty,
-        use: "sig",
-        alg: "RS256",
-        kid: rsa.kid,
-        n: rsa.publicKeyJwk.n,
-        e: rsa.publicKeyJwk.e,
-      },
-    ],
+    keys: keys.map(({ kid, publicKeyJwk }) => ({
+      kty: publicKeyJwk.kty,
+      use: "sig",
+      alg: "RS256",
+      kid,
+      n: publicKeyJwk.n,
+      e: publicKeyJwk.e,
+    })),
   });
 });
 

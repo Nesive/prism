@@ -12,6 +12,11 @@ import {
   isSecretsKeyConfigured,
 } from "../lib/secretCrypto";
 import { auditAdmin } from "../lib/audit";
+import {
+  rotateRsaKeyPair,
+  signingKeyStatus,
+  SIGNING_KEY_GRACE_SECONDS,
+} from "../lib/signingKeys";
 import type { Variables } from "../types";
 import type {
   AdminD1SecretsMigrateResult,
@@ -498,3 +503,35 @@ app.post("/d1-secrets/migrate", async (c) => {
 });
 
 export default app;
+
+// ─── Signing keys ────────────────────────────────────────────────────────────
+// Status never returns key material: kids, retirement times, and whether
+// the private halves are envelope-encrypted at rest. Rotation mints a new
+// active RS256 key; the old key stays in JWKS (verify-only) for the grace
+// window, then is pruned. Requires SECRETS_KEY.
+
+app.get("/secrets/signing-keys", async (c) => {
+  return c.json(await signingKeyStatus(c.env));
+});
+
+app.post("/secrets/signing-keys/rotate", async (c) => {
+  if (!isSecretsKeyConfigured(c.env)) {
+    return c.json({ error: "secrets_key_missing" }, 400);
+  }
+  const body = await c.req
+    .json<{ grace_days?: number }>()
+    .catch(() => ({}) as { grace_days?: number });
+  const graceDays =
+    typeof body.grace_days === "number" &&
+    body.grace_days >= 1 &&
+    body.grace_days <= 90
+      ? Math.floor(body.grace_days)
+      : SIGNING_KEY_GRACE_SECONDS / 86400;
+  const result = await rotateRsaKeyPair(c.env, graceDays * 86400);
+  auditAdmin(c, "admin.signing_key.rotate", "signing_key", result.kid, {
+    previous_kid: result.previous_kid,
+    retire_at: result.retire_at,
+    grace_days: graceDays,
+  });
+  return c.json(result);
+});

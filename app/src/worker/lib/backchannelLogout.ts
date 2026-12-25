@@ -38,7 +38,7 @@ export async function deliverBackChannelLogout(
     .all<{ client_id: string; uri: string }>();
   if (!clients.results.length) return;
 
-  const rsa = await getRsaKeyPair(env.KV_SESSIONS);
+  const rsa = await getRsaKeyPair(env);
   for (const client of clients.results) {
     const claims: Record<string, unknown> = {
       iss: env.APP_URL,

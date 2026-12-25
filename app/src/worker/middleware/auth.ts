@@ -64,7 +64,7 @@ async function loadSession(
   c: Context<AppEnv>,
   token: string,
 ): Promise<{ user: AuthUser; sessionId: string } | null> {
-  const secret = await getJwtSecret(c.env.KV_SESSIONS);
+  const secret = await getJwtSecret(c.env);
   const payload = await verifyJWT(token, secret);
 
   const row = await c.env.DB.prepare(

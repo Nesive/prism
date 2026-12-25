@@ -277,6 +277,19 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 
 在没有该绑定的情况下，Prism 会使用明文存储运行，之后仍可添加该绑定。
 
+同一把密钥还会信封加密 KV 中的签名材料（RS256 私钥、ML-DSA 种子、会话 JWT
+密钥、Cap RSW 因子）。绑定出现后，旧明文值会在首次读取时自动重写为密文，
+无需手动操作。请务必备份该密钥：丢失后所有加密值（包括下文的密码 pepper）
+都无法恢复。
+
+### 签名密钥轮换
+
+`POST /api/admin/secrets/signing-keys/rotate`（需管理员会话，可选 body
+`{"grace_days": 7}`，1–90）会生成新的 RS256 活跃密钥。旧密钥在宽限期内
+继续出现在 `/.well-known/jwks.json` 中仅供验签，期满自动修剪。
+`GET /api/admin/secrets/signing-keys` 返回活跃/旧密钥 id 及私钥是否已加密。
+轮换需要 `SECRETS_KEY`。
+
 ### Cron 触发器
 
 ```jsonc

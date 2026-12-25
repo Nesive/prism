@@ -30,7 +30,7 @@ const signerCache = new Map<string, Promise<SamlSigner>>();
 /** The signing key (Prism's RS256 key, shared with ID tokens) and its
  *  self-signed certificate, issued to the APP_URL host. */
 export async function getSamlSigner(env: Env): Promise<SamlSigner> {
-  const keys = await getRsaKeyPair(env.KV_SESSIONS);
+  const keys = await getRsaKeyPair(env);
   const host = new URL(env.APP_URL).host;
   const cacheKey = `${keys.kid}:${host}`;
   let signer = signerCache.get(cacheKey);

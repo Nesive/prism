@@ -34,7 +34,7 @@ export async function issueSession(
   amr?: string[],
 ): Promise<void> {
   const db = c.env.DB;
-  const secret = await getJwtSecret(c.env.KV_SESSIONS);
+  const secret = await getJwtSecret(c.env);
   const sessionId = randomId(32);
   const now = Math.floor(Date.now() / 1000);
   const token = await signJWT(

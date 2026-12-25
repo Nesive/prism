@@ -318,6 +318,21 @@ Secrets Store** and **Migrate D1 secrets** once to protect existing data.
 Without the binding, Prism works with plaintext storage, and you can add it
 later.
 
+The same key envelope-encrypts the signing material in KV (the RS256 private
+key, the ML-DSA seed, the session JWT secret, and the Cap RSW factors).
+Legacy plaintext values are rewritten encrypted on first read after the
+binding appears; no action is needed. Back the key up: losing it makes every
+encrypted value — including password peppers (below) — unrecoverable.
+
+### Signing-key rotation
+
+`POST /api/admin/secrets/signing-keys/rotate` (admin session required, body
+`{"grace_days": 7}` optional, 1–90) mints a new active RS256 key. The old
+key stays in `/.well-known/jwks.json` as verify-only until the grace window
+ends, then it is pruned automatically. `GET /api/admin/secrets/signing-keys`
+reports the active/previous key ids and whether private halves are
+encrypted. Rotation requires `SECRETS_KEY`.
+
 ### Cron trigger
 
 ```jsonc
