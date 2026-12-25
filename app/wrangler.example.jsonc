@@ -1,3 +1,5 @@
+// TEMPLATE — copy to wrangler.jsonc (gitignored) and fill in your own
+// Cloudflare resource IDs and domain. Never commit the filled-in file.
 {
   "name": "prism",
   // Source pointer for the @cloudflare/vite-plugin, which validates this at
@@ -31,7 +33,7 @@
     {
       "binding": "DB",
       "database_name": "prism-db",
-      "database_id": "5790c075-635c-470f-a166-8b9f145ec311",
+      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
       "migrations_dir": "src/worker/db/migrations",
     },
   ],
@@ -39,11 +41,11 @@
   "kv_namespaces": [
     {
       "binding": "KV_SESSIONS",
-      "id": "e76739c67270401e8f7b5283cf22d2dd",
+      "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID",
     },
     {
       "binding": "KV_CACHE",
-      "id": "db4d8187fc3f48eabc412a3f5654fa69",
+      "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID",
     },
   ],
   // R2 Bucket
@@ -73,13 +75,13 @@
   "secrets_store_secrets": [
     {
       "binding": "SECRETS_KEY",
-      "store_id": "5ffcfaec1c6c4599989fb6a761d9583f",
+      "store_id": "REPLACE_WITH_YOUR_SECRETS_STORE_ID",
       "secret_name": "prism-secrets-key",
     },
   ],
   // Environment variables (non-secret)
   "vars": {
-    "APP_URL": "https://prism.siiway.org",
+    "APP_URL": "https://id.example.com",
     // Comma / semicolon / whitespace separated list of usernames
     // that cannot be deleted. Leave empty to disable.
     "LOCKDOWN_USERS": "",
@@ -99,11 +101,11 @@
   },
   "routes": [
     {
-      "pattern": "prism.siiway.org",
+      "pattern": "id.example.com",
       "custom_domain": true,
     },
     {
-      "pattern": "preview.prism.siiway.org",
+      "pattern": "preview.id.example.com",
       "custom_domain": true,
       "enabled": false,
       "previews_enabled": true,
@@ -115,31 +117,31 @@
   },
   // ── Workers Previews ────────────────────────────────────────────────────────
   // Branch previews (`wrangler preview --name <branch>`) are served at
-  // https://<branch>.preview.prism.siiway.org against isolated preview storage
+  // https://<branch>.preview.id.example.com against isolated preview storage
   // so testing never touches production D1 or KV. CI passes the branch URL via
-  // `--var APP_URL:https://<name>.preview.prism.siiway.org`. SECRETS_KEY is
+  // `--var APP_URL:https://<name>.preview.id.example.com`. SECRETS_KEY is
   // intentionally omitted so previews stay independent of production's key.
   "previews": {
     "d1_databases": [
       {
         "binding": "DB",
         "database_name": "prism-preview-db",
-        "database_id": "a6f910a5-9684-4714-a0f5-1856ccbecb56",
+        "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
         "migrations_dir": "src/worker/db/migrations",
       },
     ],
     "kv_namespaces": [
       {
         "binding": "KV_SESSIONS",
-        "id": "b2515262def740d2ba53e148539ada27",
+        "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID",
       },
       {
         "binding": "KV_CACHE",
-        "id": "ef80b1c590c8418dba62f3158bd4a4e9",
+        "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID",
       },
     ],
     "vars": {
-      "APP_URL": "https://preview.prism.siiway.org",
+      "APP_URL": "https://preview.id.example.com",
       "NOINDEX": "true",
       "LOCKDOWN_USERS": "",
       "LOCKDOWN_TEAMS": "",

@@ -38,3 +38,6 @@ wrangler.json
 # docs
 docs/.vitepress/dist
 docs/.vitepress/cache
+
+# Real deployment config (contains account resource IDs) — use wrangler.example.jsonc as template
+app/wrangler.jsonc
