@@ -31,6 +31,9 @@ beforeEach(() => {
       value TEXT NOT NULL,
       updated_at INTEGER NOT NULL
     );
+    -- Public profiles are off by default; this suite exercises them.
+    INSERT INTO site_config (key, value, updated_at)
+    VALUES ('enable_public_profiles', 'true', 0);
 
     CREATE TABLE users (
       id TEXT PRIMARY KEY,
