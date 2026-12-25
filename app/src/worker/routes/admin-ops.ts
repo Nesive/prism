@@ -20,6 +20,7 @@ import {
   auditRequestMeta,
 } from "../lib/audit";
 import { isUserLocked } from "../lib/lockdown";
+import { deliverBackChannelLogout } from "../lib/backchannelLogout";
 import { readPage, likePattern } from "../lib/pagination";
 import { proxyImageUrl } from "../lib/proxyImage";
 import {
@@ -748,10 +749,17 @@ app.post("/users/bulk", async (c) => {
         .bind(body.action === "activate" ? 1 : 0, now, target.id)
         .run();
       // A deactivated account with live sessions is still signed in.
-      if (body.action === "deactivate")
+      if (body.action === "deactivate") {
         await c.env.DB.prepare("DELETE FROM sessions WHERE user_id = ?")
           .bind(target.id)
           .run();
+        await deliverBackChannelLogout(
+          c.env,
+          c.executionCtx,
+          target.id,
+          null,
+        ).catch(() => {});
+      }
     }
     affected++;
   }

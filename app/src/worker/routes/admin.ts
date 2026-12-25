@@ -60,6 +60,7 @@ import {
   parseInviteRegistrationExemptions,
 } from "../lib/userCapabilities";
 
+import { deliverBackChannelLogout } from "../lib/backchannelLogout";
 import adminDbRoutes from "./admin-db";
 import adminKvRoutes from "./admin-kv";
 import adminMaintenanceRoutes from "./admin-maintenance";
@@ -510,6 +511,9 @@ app.delete("/users/:id/sessions", async (c) => {
   )
     .bind(id)
     .run();
+  await deliverBackChannelLogout(c.env, c.executionCtx, id, null).catch(
+    () => {},
+  );
   auditRequestAction(
     c,
     {

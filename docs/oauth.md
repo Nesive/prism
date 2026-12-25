@@ -515,6 +515,17 @@ The token is an RS256 JWT with `iss`, `aud` (your `client_id`), `sub`, `iat`,
 `jti`, `sid` (the session that ended) and the back-channel-logout `events`
 claim. Verify it against the JWKS and end the user's session in your app.
 
+It is sent not only on sign-out but whenever the account's credentials are
+revoked: password change or reset, admin session termination, account
+deactivation, and the user's own "sign out everywhere else". Delivery is
+best-effort (it never blocks the revocation) and every attempt is recorded
+in the platform audit log as `oauth.backchannel_logout` with the HTTP
+status, so a failing endpoint is visible. A client that has not registered
+a URI, or does not implement the receiver, keeps its local session until it
+expires — registering the URI and verifying `iss`/`aud`/`events`/`jti`
+(replay) before ending the session by `sub` (and `sid` when you stored it)
+is the relying party's half of the contract.
+
 ## ID token
 
 The ID token is a signed JWT. The default algorithm is **ML-DSA-65**

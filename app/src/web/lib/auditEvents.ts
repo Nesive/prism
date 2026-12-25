@@ -134,6 +134,7 @@ export const AUDIT_EVENT_CATALOG: Record<
     user: ["password_reset"],
     invite: ["create", "update", "enable", "disable", "revoke"],
     oauth_source: ["create", "update", "delete"],
+    oauth: ["backchannel_logout"],
     webhook: ["create", "update", "delete"],
   },
 };

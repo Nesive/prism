@@ -52,6 +52,7 @@ import {
   peekPasswordResetToken,
 } from "../lib/passwordReset";
 import { auditRequestMeta, recordAudit } from "../lib/audit";
+import { deliverBackChannelLogout } from "../lib/backchannelLogout";
 import { toSessionUser } from "../lib/sessionUser";
 import {
   deliverUserEmailNotifications,
@@ -1214,6 +1215,13 @@ app.delete("/sessions", requireAuth, async (c) => {
   )
     .bind(user.id, currentSessionId ?? "")
     .run();
+  // Panic button: tell connected apps too, best-effort.
+  await deliverBackChannelLogout(
+    c.env,
+    c.executionCtx,
+    user.id,
+    null,
+  ).catch(() => {});
   return c.json({
     revoked: result.meta.changes ?? 0,
   });
