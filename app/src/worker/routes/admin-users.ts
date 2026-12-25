@@ -34,6 +34,7 @@ import { hashPasswordForEnv } from "../lib/passwords";
 import { readPage } from "../lib/pagination";
 import { proxyImageUrl } from "../lib/proxyImage";
 import { signOutEverywhere } from "../lib/session";
+import { issuePasswordResetToken } from "../lib/passwordReset";
 import { isUserLocked } from "../lib/lockdown";
 import { isSyntheticEmail } from "../lib/userCapabilities";
 import type { DomainRow, UserEmailRow, Variables } from "../types";
@@ -142,6 +143,31 @@ app.post("/:id/password", async (c) => {
     sessions_revoked: body.revoke_sessions !== false,
   });
   return c.json({ ok: true });
+});
+
+/** Mint a one-time password reset link for the account (30 minutes,
+ *  single-use, only the token hash is stored). The link is returned once,
+ *  here, for the admin to hand over out of band — there is no email path.
+ *  Issuing invalidates earlier unused links; consuming the link revokes
+ *  every session and refresh token (see lib/passwordReset.ts). */
+app.post("/:id/password-reset-link", async (c) => {
+  const id = c.req.param("id");
+  const target = await loadTarget(c.env.DB, id);
+  if (!target) return c.json({ error: "user_not_found" }, 404);
+
+  const actor = c.get("user");
+  const { token, expires_at } = await issuePasswordResetToken(
+    c.env.DB,
+    id,
+    actor?.id ?? null,
+  );
+  auditUser(c, id, target.username, "user.password_reset_link", {
+    expires_at,
+  });
+  return c.json({
+    url: `${c.env.APP_URL}/reset-password?token=${encodeURIComponent(token)}`,
+    expires_at,
+  });
 });
 
 // ─── Second factors ───────────────────────────────────────────────────────────

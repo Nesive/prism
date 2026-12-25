@@ -47,6 +47,11 @@ import {
 } from "../lib/loginRateLimit";
 import { optionalAuth, requireAuth } from "../middleware/auth";
 import { endBrowserSession, issueSession } from "../lib/session";
+import {
+  consumePasswordResetToken,
+  peekPasswordResetToken,
+} from "../lib/passwordReset";
+import { auditRequestMeta, recordAudit } from "../lib/audit";
 import { toSessionUser } from "../lib/sessionUser";
 import {
   deliverUserEmailNotifications,
@@ -436,6 +441,94 @@ app.post("/login", async (c) => {
   return c.json({
     user: await toSessionUser(c.env.APP_URL, c.env.DB, user),
   });
+});
+
+// ─── Password reset (admin-issued one-time link, no email) ──────────────────
+//
+// GET peeks (the reset page checks the link before rendering the form);
+// POST consumes atomically, sets the password, and revokes every session
+// and refresh token. Both are IP rate-limited; the token is 256-bit, so
+// guessing is not a practical path, but the limit keeps probing cheap to
+// ignore. Invalid, expired, and already-used tokens are indistinguishable.
+
+app.get("/password-reset", async (c) => {
+  const config = await getConfig(c.env.DB);
+  const rl = await rateLimitIp(
+    c.env.DB,
+    getIp(c),
+    "password-reset-peek",
+    30,
+    300,
+    config.ipv6_rate_limit_prefix,
+  );
+  if (!rl.allowed) return c.json({ error: "too_many_requests" }, 429);
+  const found = await peekPasswordResetToken(
+    c.env.DB,
+    c.req.query("token") ?? "",
+  );
+  if (!found) return c.json({ error: "reset_link_invalid" }, 400);
+  return c.json({ username: found.username, expires_at: found.expires_at });
+});
+
+app.post("/password-reset", async (c) => {
+  const config = await getConfig(c.env.DB);
+  const rl = await rateLimitIp(
+    c.env.DB,
+    getIp(c),
+    "password-reset",
+    10,
+    300,
+    config.ipv6_rate_limit_prefix,
+  );
+  if (!rl.allowed) return c.json({ error: "too_many_requests" }, 429);
+
+  const body = await c.req
+    .json<{ token?: string; new_password?: string }>()
+    .catch(() => ({}) as { token?: string; new_password?: string });
+  if (
+    typeof body.new_password !== "string" ||
+    body.new_password.length < PASSWORD_MIN_LENGTH
+  )
+    return c.json({ error: "password_too_short" }, 400);
+
+  const userId = await consumePasswordResetToken(
+    c.env,
+    c.executionCtx,
+    body.token ?? "",
+    body.new_password,
+  );
+  if (!userId) return c.json({ error: "reset_link_invalid" }, 400);
+
+  const meta = auditRequestMeta(c);
+  c.executionCtx.waitUntil(
+    recordAudit(c.env, c.executionCtx, [
+      {
+        scope: "user",
+        scopeId: userId,
+        action: "user.password_reset",
+        actorId: userId,
+        resourceType: "user",
+        resourceId: userId,
+        ip: meta.ip,
+        userAgent: meta.userAgent,
+        geo: meta.geo,
+        metadata: { via: "admin_reset_link", sessions_revoked: true },
+      },
+      {
+        scope: "platform",
+        scopeId: null,
+        action: "user.password_reset",
+        actorId: userId,
+        resourceType: "user",
+        resourceId: userId,
+        ip: meta.ip,
+        userAgent: meta.userAgent,
+        geo: meta.geo,
+        metadata: { via: "admin_reset_link", sessions_revoked: true },
+      },
+    ]),
+  );
+  return c.json({ ok: true });
 });
 
 // ─── Logout ──────────────────────────────────────────────────────────────────

@@ -14,7 +14,7 @@ export const AUDIT_EVENT_CATALOG: Record<
   Record<string, string[]>
 > = {
   user: {
-    user: ["login", "profile.update"],
+    user: ["login", "profile.update", "password_reset"],
     app: ["create", "update", "delete", "authorized"],
     oauth: ["authorize", "revoke"],
     domain: ["add", "verify", "delete"],
@@ -23,6 +23,7 @@ export const AUDIT_EVENT_CATALOG: Record<
     // the account — the events an account holder most wants pushed at them.
     admin: [
       "user.password_set",
+      "user.password_reset_link",
       "user.2fa_reset",
       "user.totp_removed",
       "user.passkey_removed",
@@ -89,6 +90,7 @@ export const AUDIT_EVENT_CATALOG: Record<
       "db.row.update",
       "db.row.delete",
       "user.password_set",
+      "user.password_reset_link",
       "user.2fa_reset",
       "user.totp_removed",
       "user.passkey_removed",
@@ -129,6 +131,7 @@ export const AUDIT_EVENT_CATALOG: Record<
       "team.dissolve_started",
       "team.dissolve_cancelled",
     ],
+    user: ["password_reset"],
     invite: ["create", "update", "enable", "disable", "revoke"],
     oauth_source: ["create", "update", "delete"],
     webhook: ["create", "update", "delete"],

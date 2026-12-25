@@ -188,6 +188,10 @@ Usernames listed in `LOCKDOWN_USERS` can't be deleted. See
   email addresses. Setting a password doesn't notify the user, so hand it over
   separately. It signs the account out everywhere, apps included, unless you
   untick **Sign the account out everywhere**.
+  Prefer **Issue reset link** for a locked-out user: a one-time link (30
+  minutes, only its hash is stored, shown once) the user opens to set their
+  own password — no email needed. Using it revokes every session and app
+  token, and both issuing and using it are audited.
 - **Access** — personal access tokens, linked providers, GPG keys and authorized
   apps, each with a revoke. **Revoke all authorizations** cuts the account off
   from every app. Token values are never shown.

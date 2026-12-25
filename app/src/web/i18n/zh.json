@@ -2580,7 +2580,11 @@
     "oauthUserinfoUrlPlaceholder": "https://provider.example.com/oauth2/userinfo",
     "sourceIconUrlPlaceholder": "https://example.com/icon.svg",
     "sourceSlugPlaceholder": "{{provider}}-work",
-    "oauthScopesOidcPlaceholder": "openid email profile"
+    "oauthScopesOidcPlaceholder": "openid email profile",
+    "resetLink": "签发重置链接",
+    "resetLinkDone": "重置链接已签发——请立即复制，只显示一次，30 分钟后过期。",
+    "resetLinkCopy": "复制重置链接",
+    "resetLinkHint": "一次性链接，有效期 30 分钟。通过其他渠道交给账号本人；使用后将撤销全部会话与应用令牌。"
   },
   "notifications": {
     "title": "通知",
@@ -2816,6 +2820,20 @@
       "traceResult": "发送到",
       "traceNothing": "不会发送任何通知。"
     }
+  },
+  "resetPassword": {
+    "title": "重置密码",
+    "forAccount": "为 @{{username}} 设置新密码。此链接只能使用一次，且很快过期。",
+    "newPassword": "新密码",
+    "confirmPassword": "确认新密码",
+    "passwordHint": "至少 {{count}} 个字符。",
+    "mismatch": "两次输入的密码不一致。",
+    "submit": "设置新密码",
+    "done": "密码已更新。所有现有会话与应用令牌均已撤销，请用新密码登录。",
+    "goLogin": "去登录",
+    "invalid": "此重置链接无效、已过期或已被使用。",
+    "invalidHint": "请联系管理员重新签发重置链接。",
+    "revokeNote": "重置后该账号将在所有设备与已连接应用中退出登录。"
   },
   "verifyChoose": {
     "title": "验证您的邮箱",
@@ -3481,7 +3499,8 @@
     "saml_profile_limit": "最多只能有 {{max}} 个共享身份。",
     "saml_profile_per_app": "为单个应用创建的身份随该应用存在。转为共享身份后才能重命名。",
     "saml_profile_already_shared": "该身份已是共享身份。",
-    "saml_profile_in_use": "有应用通过此身份识别你，因此无法删除。"
+    "saml_profile_in_use": "有应用通过此身份识别你，因此无法删除。",
+    "reset_link_invalid": "此重置链接无效、已过期或已被使用。"
   },
   "seo": {
     "loginDesc": "登录你的 {{siteName}} 账号。",

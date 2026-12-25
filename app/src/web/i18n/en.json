@@ -2580,7 +2580,11 @@
     "oauthUserinfoUrlPlaceholder": "https://provider.example.com/oauth2/userinfo",
     "sourceIconUrlPlaceholder": "https://example.com/icon.svg",
     "sourceSlugPlaceholder": "{{provider}}-work",
-    "oauthScopesOidcPlaceholder": "openid email profile"
+    "oauthScopesOidcPlaceholder": "openid email profile",
+    "resetLink": "Issue reset link",
+    "resetLinkDone": "Reset link issued — copy it now, it is shown only once and expires in 30 minutes.",
+    "resetLinkCopy": "Copy reset link",
+    "resetLinkHint": "One-time link, valid 30 minutes. Hand it to the account holder out of band; using it revokes every session and app token."
   },
   "notifications": {
     "title": "Notifications",
@@ -2816,6 +2820,20 @@
       "traceResult": "Delivered to",
       "traceNothing": "Nothing is sent."
     }
+  },
+  "resetPassword": {
+    "title": "Reset password",
+    "forAccount": "Set a new password for @{{username}}. This link works once and expires soon.",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "passwordHint": "At least {{count}} characters.",
+    "mismatch": "The two passwords do not match.",
+    "submit": "Set new password",
+    "done": "Password updated. Every existing session and app token has been revoked — sign in with the new password.",
+    "goLogin": "Go to sign in",
+    "invalid": "This reset link is invalid, expired, or already used.",
+    "invalidHint": "Ask an administrator to issue a new reset link.",
+    "revokeNote": "Resetting signs this account out everywhere, including connected apps."
   },
   "verifyChoose": {
     "title": "Verify your email",
@@ -3481,7 +3499,8 @@
     "saml_profile_limit": "You can have at most {{max}} shared profiles.",
     "saml_profile_per_app": "A profile made for one app goes with that app. Make it a shared profile to rename it.",
     "saml_profile_already_shared": "This profile is already shared.",
-    "saml_profile_in_use": "Apps know you by this profile, so it can't be deleted."
+    "saml_profile_in_use": "Apps know you by this profile, so it can't be deleted.",
+    "reset_link_invalid": "This reset link is invalid, expired, or already used."
   },
   "seo": {
     "loginDesc": "Sign in to your {{siteName}} account.",

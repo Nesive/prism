@@ -470,6 +470,16 @@ const buildApi = (request: ApiRequest, getToken: () => string | undefined) => ({
       undefined,
       getToken(),
     ),
+  peekPasswordReset: (token: string) =>
+    request<{ username: string; expires_at: number }>(
+      "GET",
+      `/auth/password-reset?token=${encodeURIComponent(token)}`,
+    ),
+  consumePasswordReset: (token: string, newPassword: string) =>
+    request<{ ok: true }>("POST", "/auth/password-reset", {
+      token,
+      new_password: newPassword,
+    }),
   login: (body: LoginBody) =>
     request<LoginResponse>("POST", "/auth/login", body),
   /** Revoke the cookie-authenticated session and clear its cookie.
@@ -2110,6 +2120,13 @@ const buildApi = (request: ApiRequest, getToken: () => string | undefined) => ({
       "POST",
       `/admin/users/${id}/password`,
       { password, revoke_sessions: opts.revokeSessions ?? true },
+      getToken(),
+    ),
+  adminPasswordResetLink: (id: string) =>
+    request<{ url: string; expires_at: number }>(
+      "POST",
+      `/admin/users/${id}/password-reset-link`,
+      {},
       getToken(),
     ),
   adminReset2fa: (id: string) =>

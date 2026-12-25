@@ -221,6 +221,15 @@ export function createRoutes(ctx: RouteContext): RouteObject[] {
         })),
     },
 
+    {
+      path: "/reset-password",
+      errorElement: <ErrorElement />,
+      lazy: () =>
+        import("./pages/ResetPassword").then((m) => ({
+          Component: m.ResetPassword,
+        })),
+    },
+
     // ── Email verification ──────────────────────────────────────────────────
     {
       path: "/verify-email",

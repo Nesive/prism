@@ -313,6 +313,7 @@ function SecurityCard({ userId, showMsg, confirm }: UserTabProps) {
   const [settingPassword, setSettingPassword] = useState(false);
   const [password, setPassword] = useState("");
   const [revokeSessions, setRevokeSessions] = useState(true);
+  const [resetLink, setResetLink] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const { data } = useQuery({
@@ -371,6 +372,20 @@ function SecurityCard({ userId, showMsg, confirm }: UserTabProps) {
     if (ok) {
       setSettingPassword(false);
       setPassword("");
+    }
+  };
+
+  const issueResetLink = async () => {
+    if (busy) return;
+    setBusy("reset-link");
+    try {
+      const res = await api.adminPasswordResetLink(userId);
+      setResetLink(res.url);
+      showMsg("success", t("admin.resetLinkDone"));
+    } catch (err) {
+      showMsg("error", fail(err));
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -435,11 +450,38 @@ function SecurityCard({ userId, showMsg, confirm }: UserTabProps) {
         }
       >
         {!settingPassword && (
-          <Button size="small" onClick={() => setSettingPassword(true)}>
-            {t("admin.setPassword")}
-          </Button>
+          <>
+            <Button size="small" onClick={() => setSettingPassword(true)}>
+              {t("admin.setPassword")}
+            </Button>
+            <Button
+              size="small"
+              disabled={busy !== null}
+              onClick={() => void issueResetLink()}
+            >
+              {busy === "reset-link" ? (
+                <Spinner size="tiny" />
+              ) : (
+                t("admin.resetLink")
+              )}
+            </Button>
+          </>
         )}
       </SettingsRow>
+      {resetLink && (
+        <SettingsBody>
+          <MessageBar intent="warning">{t("admin.resetLinkHint")}</MessageBar>
+          <Field label={t("admin.resetLink")}>
+            <Input readOnly value={resetLink} />
+          </Field>
+          <Button
+            size="small"
+            onClick={() => void navigator.clipboard?.writeText(resetLink)}
+          >
+            {t("admin.resetLinkCopy")}
+          </Button>
+        </SettingsBody>
+      )}
       {settingPassword && (
         <>
           <SettingsBody>
